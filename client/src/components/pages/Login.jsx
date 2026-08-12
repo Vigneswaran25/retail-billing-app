@@ -30,11 +30,21 @@ export default function Login({ onLogin }) {
     <div style={styles.container}>
       <div style={styles.card}>
         <div style={styles.header}>
-          <div style={styles.logo}>
-            <i className="fas fa-store" />
-          </div>
-          <h1 style={styles.title}>RetailPro</h1>
-          <p style={styles.subtitle}>Sign in to access your dashboard</p>
+          <img
+            src="/logo.jpg"
+            alt="Ayyanar Metals and Furnitures Logo"
+            style={{
+              width: '80px',
+              height: '80px',
+              borderRadius: '50%',
+              objectFit: 'cover',
+              margin: '0 auto 16px',
+              display: 'block',
+              boxShadow: '0 8px 24px rgba(0,0,0,0.6), 0 0 0 2px rgba(212,175,55,0.4)'
+            }}
+          />
+          <h1 style={styles.title}>Ayyanar Metals and Furnitures</h1>
+          <p style={styles.subtitle}>Sign in to access your billing software</p>
         </div>
 
         {error && (

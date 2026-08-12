@@ -23,8 +23,10 @@ export default function Sidebar() {
     <aside className={`sidebar${sidebarCollapsed ? ' collapsed' : ''}${sidebarMobileOpen ? ' mobile-open' : ''}`}>
       <div className="sidebar-header">
         <div className="logo">
-          <div className="logo-icon"><i className="fas fa-bolt" /></div>
-          <span className="logo-text">VD Softwares</span>
+          <div className="logo-icon" style={{ overflow: 'hidden', padding: 0 }}>
+            <img src="/logo.jpg" alt="Logo" style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 'var(--radius-sm)' }} />
+          </div>
+          <span className="logo-text">Ayyanar Metals and Furnitures</span>
         </div>
         <button
           className="sidebar-toggle"

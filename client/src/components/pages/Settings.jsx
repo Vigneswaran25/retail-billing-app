@@ -122,6 +122,13 @@ export default function Settings() {
       <div className="card settings-section">
         <h3><i className="fas fa-store" style={{ marginRight: 8, color: 'var(--accent)' }} />Store Information</h3>
         <div className="form-grid">
+          <div className="form-group full-width" style={{ display: 'flex', alignItems: 'center', gap: 16, background: 'var(--bg-secondary)', padding: 12, borderRadius: 10, border: '1px solid var(--border)' }}>
+            <img src="/logo.jpg" alt="Store Logo" style={{ width: 64, height: 64, borderRadius: '50%', objectFit: 'cover', border: '2px solid #d4af37' }} />
+            <div>
+              <div style={{ fontWeight: 600, fontSize: '.95rem', color: 'var(--text-primary)' }}>Store Logo</div>
+              <div style={{ fontSize: '.8rem', color: 'var(--text-muted)' }}>Official Ayyanar Metals and Furnitures monogram logo displayed on POS, Receipts &amp; Reports</div>
+            </div>
+          </div>
           <div className="form-group"><label>Store Name</label><input type="text" value={storeName} onChange={e => setStoreName(e.target.value)} /></div>
           <div className="form-group"><label>Phone</label><input type="text" value={storePhone} onChange={e => setStorePhone(e.target.value)} /></div>
           <div className="form-group"><label>Email</label><input type="email" value={storeEmail} onChange={e => setStoreEmail(e.target.value)} /></div>

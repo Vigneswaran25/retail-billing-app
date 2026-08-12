@@ -121,6 +121,12 @@ const Store = {
   async deleteInvoice(id) {
     return apiFetch(`/invoices/${id}`, { method: 'DELETE' });
   },
+  async cancelInvoice(id) {
+    return apiFetch(`/invoices/${id}/cancel`, { method: 'PUT' });
+  },
+  async addPayment(id, amount) {
+    return apiFetch(`/invoices/${id}/payment`, { method: 'PUT', body: JSON.stringify({ amount }) });
+  },
 
   // ── Inventory ─────────────────────────────────────────────────────────────
   async getInventory(params = {}) {

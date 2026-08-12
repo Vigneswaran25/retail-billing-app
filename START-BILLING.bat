@@ -20,6 +20,7 @@ if not exist ".env" (
 )
 
 REM ── Try to start PostgreSQL (common service names) ───────────────────────────
+sc query postgresql-x64-17 >nul 2>&1 && net start postgresql-x64-17 >nul 2>&1
 sc query postgresql-x64-16 >nul 2>&1 && net start postgresql-x64-16 >nul 2>&1
 sc query postgresql-x64-15 >nul 2>&1 && net start postgresql-x64-15 >nul 2>&1
 sc query postgresql >nul 2>&1          && net start postgresql >nul 2>&1

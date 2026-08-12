@@ -46,13 +46,14 @@ async function migrate() {
       CREATE TABLE IF NOT EXISTS products (
         id          SERIAL PRIMARY KEY,
         name        TEXT NOT NULL,
+        name_ta     TEXT,
         sku         TEXT UNIQUE,
         category_id INTEGER REFERENCES categories(id) ON DELETE SET NULL,
         price       NUMERIC(12,2) NOT NULL DEFAULT 0,
         cost_price  NUMERIC(12,2) NOT NULL DEFAULT 0,
         tax_rate    NUMERIC(5,2)  NOT NULL DEFAULT 0,
-        stock       INTEGER       NOT NULL DEFAULT 0,
-        min_stock   INTEGER       NOT NULL DEFAULT 5,
+        stock       NUMERIC(10,3) NOT NULL DEFAULT 0,
+        min_stock   NUMERIC(10,3) NOT NULL DEFAULT 5,
         unit        TEXT          NOT NULL DEFAULT 'piece',
         barcode     TEXT,
         description TEXT,
@@ -95,6 +96,8 @@ async function migrate() {
         payment_method  TEXT NOT NULL DEFAULT 'Cash',
         payment_status  TEXT NOT NULL DEFAULT 'paid'
           CHECK (payment_status IN ('paid','pending','cancelled')),
+        amount_paid     NUMERIC(12,2) NOT NULL DEFAULT 0,
+        balance_due     NUMERIC(12,2) NOT NULL DEFAULT 0,
         notes           TEXT,
         created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
       );
@@ -108,8 +111,9 @@ async function migrate() {
         invoice_id  INTEGER NOT NULL REFERENCES invoices(id) ON DELETE CASCADE,
         product_id  INTEGER REFERENCES products(id) ON DELETE SET NULL,
         name        TEXT NOT NULL,
+        name_ta     TEXT,
         price       NUMERIC(12,2) NOT NULL DEFAULT 0,
-        qty         INTEGER NOT NULL DEFAULT 1,
+        qty         NUMERIC(10,3) NOT NULL DEFAULT 1,
         tax_rate    NUMERIC(5,2)  NOT NULL DEFAULT 0,
         total       NUMERIC(12,2) NOT NULL DEFAULT 0
       );
@@ -122,10 +126,10 @@ async function migrate() {
         id           SERIAL PRIMARY KEY,
         product_id   INTEGER REFERENCES products(id) ON DELETE SET NULL,
         product_name TEXT NOT NULL,
-        old_stock    INTEGER NOT NULL DEFAULT 0,
-        new_stock    INTEGER NOT NULL DEFAULT 0,
+        old_stock    NUMERIC(10,3) NOT NULL DEFAULT 0,
+        new_stock    NUMERIC(10,3) NOT NULL DEFAULT 0,
         type         TEXT NOT NULL DEFAULT 'set',
-        qty          INTEGER NOT NULL DEFAULT 0,
+        qty          NUMERIC(10,3) NOT NULL DEFAULT 0,
         reason       TEXT,
         created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW()
       );
@@ -158,7 +162,7 @@ async function migrate() {
 
     // ── Default Settings ────────────────────────────────────────────────────
     const defaultSettings = [
-      ['storeName', '"AYYANAR METAL"'],
+      ['storeName', '"AYYANAR METALS AND FURNITURES"'],
       ['storeAddress', '"No 203, East Veli Street, Madurai-625 001"'],
       ['storePhone', '"9843922866"'],
       ['storeEmail', '""'],

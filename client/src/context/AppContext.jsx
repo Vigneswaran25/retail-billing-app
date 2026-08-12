@@ -14,6 +14,7 @@ export function AppProvider({ children }) {
   const [sidebarMobileOpen, setSidebarMobileOpen] = useState(false);
   const [storeName, setStoreName] = useState('RetailPro');
   const [settings, setSettings] = useState(null);
+  const [editInvoiceData, setEditInvoiceData] = useState(null);
   
   const [user, setUser] = useState(() => {
     try {
@@ -71,7 +72,7 @@ export function AppProvider({ children }) {
           if (existing.qty >= p.stock) return prev;
           return prev.map(c => c.productId === String(id) ? { ...c, qty: c.qty + 1 } : c);
         }
-        return [...prev, { productId: String(p.id), name: p.name, price: p.price, taxRate: p.taxRate || 0, qty: 1, stock: p.stock }];
+        return [...prev, { productId: String(p.id), name: p.name, nameTa: p.nameTa || '', price: p.price, taxRate: p.taxRate || 0, qty: 1, stock: p.stock }];
       });
     } catch (err) {
       console.error('Failed to add to cart:', err);
@@ -105,6 +106,7 @@ export function AppProvider({ children }) {
     backupRestoreInputRef,
     logoInputRef,
     user, setUser,
+    editInvoiceData, setEditInvoiceData,
   };
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

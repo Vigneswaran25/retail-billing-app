@@ -61,20 +61,18 @@ app.use('/api/reports', reportsRouter);
 app.use('/api/dashboard', dashboardRouter);
 app.use('/api/db', dbAdminRouter);
 
-// ── Serve React Build in Production ─────────────────────────────────────────
-const publicPath = path.join(process.cwd(), 'public');
-if (isProd) {
-  app.use(express.static(publicPath));
-  app.get('*', (req, res, next) => {
-    if (req.path.startsWith('/api') || req.path === '/health') return next();
-    res.sendFile(path.join(publicPath, 'index.html'));
-  });
-} else {
-  // ── 404 Handler (dev only) ─────────────────────────────────────────────────
-  app.use((_req, res) => {
+// ── Serve React Build ────────────────────────────────────────────────────────
+const publicPath = path.join(__dirname, 'public');
+app.use(express.static(publicPath));
+app.get('*', (req, res, next) => {
+  if (req.path.startsWith('/api') || req.path === '/health') return next();
+  const indexPath = path.join(publicPath, 'index.html');
+  if (require('fs').existsSync(indexPath)) {
+    res.sendFile(indexPath);
+  } else {
     res.status(404).json({ error: 'Route not found' });
-  });
-}
+  }
+});
 
 // ── Global Error Handler ─────────────────────────────────────────────────────
 app.use(errorHandler);

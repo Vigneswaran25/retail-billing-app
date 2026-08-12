@@ -14,14 +14,14 @@ function ProductForm({ editId, categories, onSave, onClose }) {
 
   const p = product || {}
   const [form, setForm] = useState({
-    name: '', sku: '', category: '', unit: 'piece', price: '', costPrice: '',
+    name: '', nameTa: '', sku: '', category: '', unit: 'piece', price: '', costPrice: '',
     taxRate: 0, stock: 0, minStock: 5, barcode: '', description: ''
   })
 
   useEffect(() => {
     if (product) {
       setForm({
-        name: product.name || '', sku: product.sku || '', category: product.category || '',
+        name: product.name || '', nameTa: product.nameTa || '', sku: product.sku || '', category: product.category || '',
         unit: product.unit || 'piece', price: product.price || '', costPrice: product.costPrice || '',
         taxRate: product.taxRate ?? 0, stock: product.stock ?? 0, minStock: product.minStock ?? 5,
         barcode: product.barcode || '', description: product.description || ''
@@ -35,7 +35,7 @@ function ProductForm({ editId, categories, onSave, onClose }) {
     if (!form.name) { onSave(null, 'Product name is required'); return }
     if (!form.price || parseFloat(form.price) <= 0) { onSave(null, 'Valid price is required'); return }
     const data = {
-      name: form.name, sku: form.sku, category: form.category, unit: form.unit || 'piece',
+      name: form.name, nameTa: form.nameTa, sku: form.sku, category: form.category, unit: form.unit || 'piece',
       price: parseFloat(form.price), costPrice: parseFloat(form.costPrice) || 0,
       taxRate: parseFloat(form.taxRate) || 0, stock: parseInt(form.stock) || 0,
       minStock: parseInt(form.minStock) || 5, barcode: form.barcode, description: form.description
@@ -49,11 +49,11 @@ function ProductForm({ editId, categories, onSave, onClose }) {
     <>
       <div className="form-grid">
         {[
-          ['Product Name *', 'name', 'text'], ['SKU', 'sku', 'text'],
-          ['Unit', 'unit', 'text'], ['Selling Price *', 'price', 'number'],
-          ['Cost Price', 'costPrice', 'number'], ['Tax Rate (%)', 'taxRate', 'number'],
-          ['Stock', 'stock', 'number'], ['Min Stock Alert', 'minStock', 'number'],
-          ['Barcode', 'barcode', 'text'],
+          ['Product Name (English) *', 'name', 'text'], ['Product Name (Tamil)', 'nameTa', 'text'],
+          ['SKU', 'sku', 'text'], ['Unit', 'unit', 'text'],
+          ['Selling Price *', 'price', 'number'], ['Cost Price', 'costPrice', 'number'],
+          ['Tax Rate (%)', 'taxRate', 'number'], ['Stock', 'stock', 'number'],
+          ['Min Stock Alert', 'minStock', 'number'], ['Barcode', 'barcode', 'text'],
         ].map(([label, key, type]) => (
           <div className="form-group" key={key}>
             <label>{label}</label>
@@ -286,7 +286,10 @@ export default function Products() {
             ) : filtered.map(p => (
               <tr key={p.id}>
                 <td style={{ color: 'var(--text-muted)', fontSize: '.8rem' }}>{p.sku || '-'}</td>
-                <td><strong>{p.name}</strong></td>
+                <td>
+                  <strong>{p.name}</strong>
+                  {p.nameTa && <div style={{ fontSize: '.75rem', color: 'var(--text-muted)', marginTop: 2 }}>{p.nameTa}</div>}
+                </td>
                 <td><span className="category-tag">{p.categoryName || catMap[p.category] || 'Uncategorized'}</span></td>
                 <td style={{ fontWeight: 700, color: 'var(--accent-light)' }}>{Utils.currency(p.price)}</td>
                 <td style={{ color: 'var(--text-secondary)' }}>{Utils.currency(p.costPrice || 0)}</td>

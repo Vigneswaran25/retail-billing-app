@@ -9,6 +9,7 @@ const validate = require('../middleware/validate');
 const fmt = (row) => row ? {
   id: row.id,
   name: row.name,
+  nameTa: row.name_ta || '',
   sku: row.sku || '',
   category: row.category_id ? String(row.category_id) : '',
   categoryId: row.category_id,
@@ -81,15 +82,15 @@ const productValidation = [
 router.post('/', productValidation, validate, async (req, res, next) => {
   try {
     const {
-      name, sku, category, price, costPrice = 0, taxRate = 0,
+      name, nameTa, sku, category, price, costPrice = 0, taxRate = 0,
       stock = 0, minStock = 5, unit = 'piece', barcode, description
     } = req.body;
 
     const categoryId = category ? parseInt(category, 10) : null;
     const result = await db.query(
-      `INSERT INTO products (name, sku, category_id, price, cost_price, tax_rate, stock, min_stock, unit, barcode, description)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING *`,
-      [name, sku || null, categoryId, price, costPrice, taxRate, stock, minStock, unit, barcode || null, description || null]
+      `INSERT INTO products (name, name_ta, sku, category_id, price, cost_price, tax_rate, stock, min_stock, unit, barcode, description)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING *`,
+      [name, nameTa || null, sku || null, categoryId, price, costPrice, taxRate, stock, minStock, unit, barcode || null, description || null]
     );
     const product = await db.query(productQuery + ' WHERE p.id = $1', [result.rows[0].id]);
     res.status(201).json(fmt(product.rows[0]));
@@ -154,18 +155,19 @@ router.put('/:id', async (req, res, next) => {
 
     const p = existing.rows[0];
     const {
-      name = p.name, sku = p.sku, category, price = p.price, costPrice = p.cost_price,
+      name = p.name, nameTa, sku = p.sku, category, price = p.price, costPrice = p.cost_price,
       taxRate = p.tax_rate, stock = p.stock, minStock = p.min_stock,
       unit = p.unit, barcode = p.barcode, description = p.description
     } = req.body;
 
     const categoryId = category !== undefined ? (category ? parseInt(category, 10) : null) : p.category_id;
+    const tamilName = nameTa !== undefined ? (nameTa || null) : p.name_ta;
 
     await db.query(
-      `UPDATE products SET name=$1, sku=$2, category_id=$3, price=$4, cost_price=$5,
-       tax_rate=$6, stock=$7, min_stock=$8, unit=$9, barcode=$10, description=$11
-       WHERE id=$12`,
-      [name, sku || null, categoryId, price, costPrice, taxRate, stock, minStock, unit, barcode || null, description || null, req.params.id]
+      `UPDATE products SET name=$1, name_ta=$2, sku=$3, category_id=$4, price=$5, cost_price=$6,
+       tax_rate=$7, stock=$8, min_stock=$9, unit=$10, barcode=$11, description=$12
+       WHERE id=$13`,
+      [name, tamilName, sku || null, categoryId, price, costPrice, taxRate, stock, minStock, unit, barcode || null, description || null, req.params.id]
     );
 
     const updated = await db.query(productQuery + ' WHERE p.id = $1', [req.params.id]);

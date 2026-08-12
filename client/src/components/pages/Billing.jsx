@@ -1,13 +1,18 @@
-import { useState, useMemo, useEffect } from 'react'
+import { useState, useMemo, useEffect, useRef } from 'react'
 import { useApp } from '../../context/AppContext.jsx'
 import Store, { Utils } from '../../store/store.js'
 
 function Receipt({ inv, onClose, onPrint }) {
   const { settings } = useApp()
-  const s = settings || { storeName: 'RetailPro', storeAddress: '', storePhone: '', storeEmail: '', currency: '₹' }
+  const s = settings || { storeName: 'AYYANAR METALS AND FURNITURES', storeAddress: '', storePhone: '', storeEmail: '', currency: '₹' }
   return (
     <div>
       <div style={{ textAlign: 'center', marginBottom: 16 }}>
+        <img
+          src="/logo.jpg"
+          alt="Logo"
+          style={{ width: 64, height: 64, borderRadius: '50%', objectFit: 'cover', margin: '0 auto 8px', display: 'block', border: '1px solid #d4af37' }}
+        />
         <h2 style={{ fontSize: '1.2rem' }}>{s.storeName}</h2>
         <p style={{ fontSize: '.8rem', color: 'var(--text-secondary)' }}>{s.storeAddress}</p>
         <p style={{ fontSize: '.8rem', color: 'var(--text-secondary)' }}>{s.storePhone} | {s.storeEmail}</p>
@@ -97,7 +102,7 @@ const TRANSLATIONS = {
 }
 
 export default function Billing() {
-  const { cart, setCart, posDiscount, setPosDiscount, posDiscountType, setPosDiscountType, openModal, closeModal, toast, addToCartById, settings } = useApp()
+  const { cart, setCart, posDiscount, setPosDiscount, posDiscountType, setPosDiscountType, openModal, closeModal, toast, addToCartById, settings, editInvoiceData, setEditInvoiceData, navigate } = useApp()
   const [search, setSearch] = useState('')
   const [catFilter, setCatFilter] = useState('')
   const [billLang, setBillLang] = useState('en')
@@ -110,6 +115,11 @@ export default function Billing() {
   const [customers, setCustomers] = useState([])
   const [categories, setCategories] = useState([])
   const [loading, setLoading] = useState(true)
+  
+  const [amountPaid, setAmountPaid] = useState('')
+  const [editInvoiceId, setEditInvoiceId] = useState(null)
+  const [selectedCustomer, setSelectedCustomer] = useState('')
+  const [selectedPayment, setSelectedPayment] = useState('Cash')
 
   const refresh = async () => {
     try {
@@ -128,7 +138,30 @@ export default function Billing() {
     }
   }
 
-  useEffect(() => { refresh() }, [])
+  useEffect(() => { 
+    refresh()
+  }, [])
+
+  // Handle edit invoice data coming from Invoices page
+  useEffect(() => {
+    if (editInvoiceData && !loading) {
+      setEditInvoiceId(editInvoiceData.id)
+      setCart(editInvoiceData.items.map(i => ({
+        productId: i.productId,
+        name: i.name,
+        nameTa: i.nameTa || '',
+        price: i.price,
+        qty: parseFloat(i.qty),
+        taxRate: i.taxRate
+      })))
+      setPosDiscount(editInvoiceData.discount || 0)
+      setPosDiscountType(editInvoiceData.discountType || '%')
+      setAmountPaid(editInvoiceData.amountPaid || '')
+      setSelectedCustomer(editInvoiceData.customerId || '')
+      setSelectedPayment(editInvoiceData.paymentMethod || 'Cash')
+      setEditInvoiceData(null)
+    }
+  }, [editInvoiceData, loading])
 
   const filteredProducts = useMemo(() => {
     const q = search.toLowerCase().trim()
@@ -143,14 +176,23 @@ export default function Billing() {
   const discountAmt = posDiscountType === '%' ? subtotal * posDiscount / 100 : posDiscount
   const total = Math.max(0, subtotal + taxAmount - discountAmt)
 
-  const updateQty = (idx, delta) => {
+  const updateQty = (idx, value) => {
     setCart(prev => {
       const updated = [...prev]
       const item = { ...updated[idx] }
       const p = products.find(prod => String(prod.id) === String(item.productId))
-      item.qty += delta
-      if (item.qty <= 0) { updated.splice(idx, 1); return updated }
-      if (p && item.qty > p.stock) { toast('Max stock reached', 'warning'); return prev }
+      
+      let newQty = parseFloat(value)
+      if (isNaN(newQty)) newQty = 0
+      
+      item.qty = newQty
+      if (item.qty < 0) item.qty = 0
+      
+      if (p && item.qty > p.stock && editInvoiceId === null) {
+        toast('Max stock reached', 'warning')
+        item.qty = p.stock
+      }
+      
       updated[idx] = item
       return updated
     })
@@ -162,6 +204,17 @@ export default function Billing() {
       const item = { ...updated[idx] }
       const parsed = parseFloat(value)
       item.price = isNaN(parsed) || parsed < 0 ? 0 : parsed
+      updated[idx] = item
+      return updated
+    })
+  }
+
+  const updateTaxRate = (idx, value) => {
+    setCart(prev => {
+      const updated = [...prev]
+      const item = { ...updated[idx] }
+      const parsed = parseFloat(value)
+      item.taxRate = isNaN(parsed) || parsed < 0 ? 0 : parsed
       updated[idx] = item
       return updated
     })
@@ -207,7 +260,7 @@ export default function Billing() {
   }
 
   const printReceipt = (inv) => {
-    const s = settings || { storeName: 'RetailPro', storeAddress: '', storePhone: '', storeGST: '', currency: '₹' }
+    const s = settings || { storeName: 'AYYANAR METALS AND FURNITURES', storeAddress: '', storePhone: '', storeGST: '', currency: '₹' }
     const t = TRANSLATIONS[billLang]
     const isTamil = billLang === 'ta'
     const fontLink = isTamil
@@ -238,6 +291,7 @@ export default function Billing() {
       @media print { body { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
     </style></head><body>
     <div class="header">
+      <img src="/logo.jpg" alt="Logo" style="width: 70px; height: 70px; border-radius: 50%; object-fit: cover; margin-bottom: 8px; border: 1px solid #111;" /><br>
       <h1>${s.storeName}</h1>
       <p>${s.storeAddress}<br>${s.storePhone}${s.storeEmail ? ' | ' + s.storeEmail : ''}${s.storeGST ? '<br>' + t.gst + ': ' + s.storeGST : ''}</p>
     </div>
@@ -254,17 +308,20 @@ export default function Billing() {
         <th class="right">${t.amount}</th>
       </tr></thead>
       <tbody>${inv.items.map((i, idx) => `<tr>
-        <td>${idx + 1}</td><td>${i.name}</td>
+        <td>${idx + 1}</td><td>${isTamil && i.nameTa ? i.nameTa : i.name}</td>
         <td class="right">${s.currency} ${Number(i.price).toFixed(2)}</td>
         <td class="center">${i.qty}</td>
         <td class="right">${s.currency} ${Number(i.total).toFixed(2)}</td>
       </tr>`).join('')}</tbody>
+
     </table>
     <div class="summary">
       <div class="summary-row"><span>${t.subtotal}</span><span>${s.currency} ${inv.subtotal.toFixed(2)}</span></div>
       <div class="summary-row"><span>${t.tax}</span><span>${s.currency} ${inv.taxAmount.toFixed(2)}</span></div>
       ${inv.discount > 0 ? `<div class="summary-row"><span>${t.discount}</span><span>- ${s.currency} ${inv.discount.toFixed(2)}</span></div>` : ''}
       <div class="summary-total"><span>${t.total}</span><span>${s.currency} ${inv.total.toFixed(2)}</span></div>
+      ${inv.amountPaid !== undefined ? `<div class="summary-row"><span>${isTamil ? 'செலுத்தியது' : 'Paid'}</span><span>${s.currency} ${Number(inv.amountPaid).toFixed(2)}</span></div>` : ''}
+      ${(inv.balanceDue || 0) > 0 ? `<div class="summary-row" style="color:red;font-weight:700"><span>${isTamil ? 'நிலுவை' : 'Balance Due'}</span><span>${s.currency} ${Number(inv.balanceDue).toFixed(2)}</span></div>` : ''}
     </div>
     <div class="footer">${t.thankyou}</div>
     <script>window.onload=function(){window.print()}<\/script>
@@ -291,29 +348,41 @@ export default function Billing() {
 
   const completeSale = async () => {
     if (cart.length === 0) { toast('Cart is empty', 'error'); return }
-    const custEl = document.getElementById('pos-customer')
-    const payEl = document.getElementById('pos-payment')
-    const custId = custEl?.value || ''
+    const custId = selectedCustomer
+    const payMethod = selectedPayment
     const cust = custId ? customers.find(c => String(c.id) === String(custId)) : null
     
     try {
-      const inv = await Store.addInvoice({
+      const invoicePayload = {
         customerId: custId,
         customerName: cust ? cust.name : 'Walk-in Customer',
-        items: cart.map(c => ({ productId: c.productId, name: c.name, price: c.price, qty: c.qty, taxRate: c.taxRate, total: c.price * c.qty })),
+        items: cart.map(c => ({ productId: c.productId, name: c.name, nameTa: c.nameTa || '', price: c.price, qty: c.qty, taxRate: c.taxRate, total: c.price * c.qty })),
         subtotal: Math.round(subtotal * 100) / 100,
         taxAmount: Math.round(taxAmount * 100) / 100,
         discount: Math.round(discountAmt * 100) / 100,
         discountType: posDiscountType,
         total: Math.round(total * 100) / 100,
-        paymentMethod: payEl?.value || 'Cash',
-        paymentStatus: 'paid',
+        paymentMethod: payMethod,
+        amountPaid: amountPaid === '' ? Math.round(total * 100) / 100 : parseFloat(amountPaid),
         notes: ''
-      })
+      }
+      
+      let inv;
+      if (editInvoiceId) {
+        inv = await Store.updateInvoice(editInvoiceId, invoicePayload)
+        toast('Invoice updated successfully! Invoice: ' + inv.invoiceNumber, 'success')
+      } else {
+        inv = await Store.addInvoice(invoicePayload)
+        toast('Sale completed! Invoice: ' + inv.invoiceNumber, 'success')
+      }
+      
       setCart([])
       setPosDiscount(0)
       setPosDiscountType('%')
-      toast('Sale completed! Invoice: ' + inv.invoiceNumber, 'success')
+      setAmountPaid('')
+      setEditInvoiceId(null)
+      setSelectedCustomer('')
+      setSelectedPayment('Cash')
       showReceipt(inv)
     } catch (err) {
       toast('Failed to process sale: ' + err.message, 'error')
@@ -370,6 +439,11 @@ export default function Billing() {
         <div className="pos-cart-header">
           <span><i className="fas fa-shopping-cart" style={{ marginRight: 8 }} />Cart ({cart.reduce((s, c) => s + c.qty, 0)} items)</span>
           <div style={{ display: 'flex', gap: 6 }}>
+            {editInvoiceId && (
+              <div style={{ padding: '4px 10px', background: 'rgba(231, 76, 60, 0.15)', color: '#e74c3c', borderRadius: 6, fontSize: '.8rem', fontWeight: 600, display: 'flex', alignItems: 'center' }}>
+                Editing Mode
+              </div>
+            )}
             <button
               className="btn btn-sm"
               title="Hold current bill"
@@ -462,11 +536,46 @@ export default function Billing() {
                   />
                   <span style={{ fontSize: '.75rem', color: 'var(--text-muted)' }}>× {c.qty}</span>
                 </div>
+                <div className="cart-item-price" style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                  <span style={{ fontSize: '.7rem', color: 'var(--text-muted)' }}>Tax:</span>
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.5"
+                    value={c.taxRate === 0 ? '' : c.taxRate}
+                    placeholder="0"
+                    onFocus={e => e.target.select()}
+                    onChange={e => updateTaxRate(idx, e.target.value)}
+                    onBlur={e => { if (e.target.value === '') updateTaxRate(idx, 0) }}
+                    style={{
+                      width: 50,
+                      padding: '2px 4px',
+                      fontSize: '.82rem',
+                      border: '1px solid var(--border)',
+                      borderRadius: 6,
+                      background: 'var(--bg-card)',
+                      color: 'var(--text-primary)',
+                      textAlign: 'right'
+                    }}
+                  />
+                  <span style={{ fontSize: '.7rem', color: 'var(--text-muted)' }}>%</span>
+                </div>
               </div>
               <div className="cart-item-qty">
-                <button onClick={() => updateQty(idx, -1)}><i className="fas fa-minus" /></button>
-                <span>{c.qty}</span>
-                <button onClick={() => updateQty(idx, 1)}><i className="fas fa-plus" /></button>
+                <input
+                  type="number"
+                  min="0"
+                  step="any"
+                  value={c.qty === 0 ? '' : c.qty}
+                  onFocus={e => e.target.select()}
+                  onChange={e => updateQty(idx, e.target.value)}
+                  onBlur={e => {
+                    if (e.target.value === '' || parseFloat(e.target.value) === 0) {
+                      setCart(prev => prev.filter((_, i) => i !== idx))
+                    }
+                  }}
+                  style={{ width: 60, textAlign: 'center', padding: '4px', borderRadius: 4, border: '1px solid var(--border)', background: 'var(--bg-card)' }}
+                />
               </div>
               <div className="cart-item-total">{Utils.currency(c.price * c.qty)}</div>
               <div className="cart-item-remove" onClick={() => setCart(prev => prev.filter((_, i) => i !== idx))}>
@@ -496,16 +605,38 @@ export default function Billing() {
           <div className="cart-summary-row"><span>Tax</span><span>{Utils.currency(taxAmount)}</span></div>
           <div className="cart-summary-row"><span>Discount</span><span>- {Utils.currency(discountAmt)}</span></div>
           <div className="cart-summary-row total"><span>Total</span><span>{Utils.currency(total)}</span></div>
+          <div className="cart-summary-row" style={{ marginTop: 8 }}>
+            <span style={{ fontWeight: 600 }}>Amount Paid</span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+              <span>{s.currency}</span>
+              <input
+                type="number"
+                min="0"
+                step="0.01"
+                placeholder={total.toFixed(2)}
+                value={amountPaid}
+                onFocus={e => e.target.select()}
+                onChange={e => setAmountPaid(e.target.value)}
+                style={{ width: 90, textAlign: 'right', padding: '4px', borderRadius: 4, border: '1px solid var(--border)', background: 'var(--bg-secondary)', fontWeight: 600 }}
+              />
+            </div>
+          </div>
+          {amountPaid !== '' && parseFloat(amountPaid) < total && (
+            <div className="cart-summary-row" style={{ color: '#e74c3c' }}>
+              <span style={{ fontWeight: 600 }}>Balance Due</span>
+              <span style={{ fontWeight: 600 }}>{Utils.currency(total - parseFloat(amountPaid))}</span>
+            </div>
+          )}
           <div style={{ marginTop: 12 }}>
             <label style={{ fontSize: '.8rem', color: 'var(--text-secondary)' }}>Customer</label>
-            <select id="pos-customer" style={{ width: '100%', marginTop: 4, height: 40 }}>
+            <select id="pos-customer" style={{ width: '100%', marginTop: 4, height: 40 }} value={selectedCustomer} onChange={e => setSelectedCustomer(e.target.value)}>
               <option value="">Walk-in Customer</option>
               {customers.map(c => <option key={c.id} value={c.id}>{c.name} ({c.phone || ''})</option>)}
             </select>
           </div>
           <div style={{ marginTop: 8 }}>
             <label style={{ fontSize: '.8rem', color: 'var(--text-secondary)' }}>Payment Method</label>
-            <select id="pos-payment" style={{ width: '100%', marginTop: 4, height: 40 }}>
+            <select id="pos-payment" style={{ width: '100%', marginTop: 4, height: 40 }} value={selectedPayment} onChange={e => setSelectedPayment(e.target.value)}>
               {(s.paymentMethods || ['Cash', 'Card', 'UPI']).map(m => <option key={m} value={m}>{m}</option>)}
             </select>
           </div>
@@ -527,7 +658,7 @@ export default function Billing() {
             onClick={completeSale}
             disabled={cart.length === 0}
           >
-            <i className="fas fa-check-circle" /> Complete Sale
+            <i className={`fas ${editInvoiceId ? 'fa-save' : 'fa-check-circle'}`} /> {editInvoiceId ? 'Update Invoice' : 'Complete Sale'}
           </button>
         </div>
       </div>

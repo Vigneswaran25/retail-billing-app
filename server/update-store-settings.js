@@ -11,7 +11,7 @@ const pool = new Pool({
 });
 
 const settings = {
-  storeName: 'AYYANAR METAL',
+  storeName: 'AYYANAR METALS AND FURNITURES',
   storeAddress: 'No 203, East Veli Street, Madurai-625 001',
   storePhone: '9843922866',
   storeEmail: '',
