@@ -51,7 +51,10 @@ router.get('/:id', async (req, res, next) => {
 
 // ── POST /api/customers ──────────────────────────────────────────────────────
 router.post('/',
-  [body('name').trim().notEmpty().withMessage('Customer name is required')],
+  [
+    body('name').trim().notEmpty().withMessage('Customer name is required'),
+    body('phone').trim().notEmpty().withMessage('Phone number is required')
+  ],
   validate,
   async (req, res, next) => {
     try {

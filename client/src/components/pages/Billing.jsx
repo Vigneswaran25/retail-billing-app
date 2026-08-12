@@ -5,6 +5,9 @@ import Store, { Utils } from '../../store/store.js'
 function Receipt({ inv, onClose, onPrint }) {
   const { settings } = useApp()
   const s = settings || { storeName: 'AYYANAR METALS AND FURNITURES', storeAddress: '', storePhone: '', storeEmail: '', currency: '₹' }
+  const totalCgst = (inv.taxAmount || 0) / 2
+  const totalSgst = (inv.taxAmount || 0) / 2
+
   return (
     <div>
       <div style={{ textAlign: 'center', marginBottom: 16 }}>
@@ -16,7 +19,7 @@ function Receipt({ inv, onClose, onPrint }) {
         <h2 style={{ fontSize: '1.2rem' }}>{s.storeName}</h2>
         <p style={{ fontSize: '.8rem', color: 'var(--text-secondary)' }}>{s.storeAddress}</p>
         <p style={{ fontSize: '.8rem', color: 'var(--text-secondary)' }}>{s.storePhone} | {s.storeEmail}</p>
-        {s.storeGST && <p style={{ fontSize: '.75rem', color: 'var(--text-muted)' }}>GST: {s.storeGST}</p>}
+        {s.storeGST && <p style={{ fontSize: '.75rem', color: 'var(--text-muted)' }}>GSTIN: {s.storeGST}</p>}
       </div>
       <div style={{ borderTop: '1px dashed var(--border)', borderBottom: '1px dashed var(--border)', padding: '8px 0', margin: '8px 0' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '.85rem' }}>
@@ -31,28 +34,58 @@ function Receipt({ inv, onClose, onPrint }) {
             <th style={{ textAlign: 'left', padding: '4px 0' }}>Item</th>
             <th style={{ textAlign: 'center' }}>Qty</th>
             <th style={{ textAlign: 'right' }}>Price</th>
+            <th style={{ textAlign: 'center' }}>CGST</th>
+            <th style={{ textAlign: 'center' }}>SGST</th>
             <th style={{ textAlign: 'right' }}>Total</th>
           </tr>
         </thead>
         <tbody>
-          {inv.items.map((item, i) => (
-            <tr key={i}>
-              <td style={{ padding: '4px 0' }}>{item.name}</td>
-              <td style={{ textAlign: 'center' }}>{item.qty}</td>
-              <td style={{ textAlign: 'right' }}>{Utils.currency(item.price)}</td>
-              <td style={{ textAlign: 'right' }}>{Utils.currency(item.total)}</td>
-            </tr>
-          ))}
+          {inv.items.map((item, i) => {
+            const taxRate = item.taxRate || 0
+            const cgstRate = taxRate / 2
+            const sgstRate = taxRate / 2
+            const itemSubtotal = item.price * item.qty
+            const itemTax = (itemSubtotal * taxRate) / 100
+            const cgstAmt = itemTax / 2
+            const sgstAmt = itemTax / 2
+            const itemTotalWithTax = itemSubtotal + itemTax
+            return (
+              <tr key={i}>
+                <td style={{ padding: '4px 0' }}>{item.name}</td>
+                <td style={{ textAlign: 'center' }}>{item.qty}</td>
+                <td style={{ textAlign: 'right' }}>{Utils.currency(item.price)}</td>
+                <td style={{ textAlign: 'center', fontSize: '.75rem' }}>
+                  {cgstRate}%<br /><span style={{ color: 'var(--text-muted)' }}>{Utils.currency(cgstAmt)}</span>
+                </td>
+                <td style={{ textAlign: 'center', fontSize: '.75rem' }}>
+                  {sgstRate}%<br /><span style={{ color: 'var(--text-muted)' }}>{Utils.currency(sgstAmt)}</span>
+                </td>
+                <td style={{ textAlign: 'right' }}>{Utils.currency(itemTotalWithTax)}</td>
+              </tr>
+            )
+          })}
         </tbody>
       </table>
       <div style={{ borderTop: '1px dashed var(--border)', paddingTop: 8, fontSize: '.85rem' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', padding: '2px 0' }}><span>Subtotal</span><span>{Utils.currency(inv.subtotal)}</span></div>
-        <div style={{ display: 'flex', justifyContent: 'space-between', padding: '2px 0' }}><span>Tax</span><span>{Utils.currency(inv.taxAmount)}</span></div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', padding: '2px 0' }}><span>CGST Amount</span><span>{Utils.currency(totalCgst)}</span></div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', padding: '2px 0' }}><span>SGST Amount</span><span>{Utils.currency(totalSgst)}</span></div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', padding: '2px 0', fontWeight: 600 }}><span>Total Tax</span><span>{Utils.currency(inv.taxAmount)}</span></div>
         {inv.discount > 0 && <div style={{ display: 'flex', justifyContent: 'space-between', padding: '2px 0' }}><span>Discount</span><span>-{Utils.currency(inv.discount)}</span></div>}
         <div style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', fontSize: '1.1rem', fontWeight: 800, borderTop: '1px solid var(--border)', marginTop: 4 }}>
           <span>Total</span>
           <span style={{ color: 'var(--accent-light)' }}>{Utils.currency(inv.total)}</span>
         </div>
+        {inv.amountPaid !== undefined && (
+          <div style={{ display: 'flex', justifyContent: 'space-between', padding: '2px 0', fontSize: '.8rem', color: 'var(--text-secondary)' }}>
+            <span>Amount Paid</span><span>{Utils.currency(inv.amountPaid)}</span>
+          </div>
+        )}
+        {(inv.balanceDue || 0) > 0 && (
+          <div style={{ display: 'flex', justifyContent: 'space-between', padding: '2px 0', fontSize: '.85rem', color: 'red', fontWeight: 'bold' }}>
+            <span>Balance Due</span><span>{Utils.currency(inv.balanceDue)}</span>
+          </div>
+        )}
         <div style={{ display: 'flex', justifyContent: 'space-between', padding: '2px 0', fontSize: '.8rem', color: 'var(--text-secondary)' }}>
           <span>Payment</span><span>{inv.paymentMethod}</span>
         </div>
@@ -74,12 +107,14 @@ const TRANSLATIONS = {
     rate: 'Rate',
     amount: 'Amount',
     subtotal: 'Subtotal',
-    tax: 'Tax',
+    tax: 'Total Tax',
+    cgst: 'CGST',
+    sgst: 'SGST',
     discount: 'Discount',
     total: 'TOTAL',
     payment: 'Payment',
     thankyou: 'Thank you for shopping with us!',
-    gst: 'GST',
+    gst: 'GSTIN',
   },
   ta: {
     bill: 'வரி விலைப்பட்டியல்',
@@ -92,12 +127,14 @@ const TRANSLATIONS = {
     rate: 'விலை',
     amount: 'தொகை',
     subtotal: 'உப மொத்தம்',
-    tax: 'வரி',
+    tax: 'மொத்த வரி',
+    cgst: 'மத்திய வரி (CGST)',
+    sgst: 'மாநில வரி (SGST)',
     discount: 'தள்ளுபடி',
     total: 'மொத்தம்',
     payment: 'கட்டணம்',
     thankyou: 'எங்களுடன் கொள்முதல் செய்ததற்கு நன்றி!',
-    gst: 'ஜிஎஸ்டி',
+    gst: 'ஜிஎஸ்டி எண்',
   }
 }
 
@@ -267,6 +304,9 @@ export default function Billing() {
       ? `<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Tamil&display=swap" rel="stylesheet">`
       : ''
     const fontFamily = isTamil ? `'Noto Sans Tamil', sans-serif` : `'Segoe UI', Arial, sans-serif`
+    const totalCgst = (inv.taxAmount || 0) / 2
+    const totalSgst = (inv.taxAmount || 0) / 2
+
     const printHtml = `<!DOCTYPE html><html><head><meta charset="UTF-8">${fontLink}<style>
       @page { size: A4; margin: 18mm 20mm; }
       * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -284,7 +324,7 @@ export default function Billing() {
       tbody td { padding: 6px 8px; font-size: 12px; border-bottom: 1px solid #e0e0e0; }
       .right { text-align: right; }
       .center { text-align: center; }
-      .summary { margin-left: auto; width: 260px; margin-top: 8px; }
+      .summary { margin-left: auto; width: 280px; margin-top: 8px; }
       .summary-row { display: flex; justify-content: space-between; padding: 4px 0; font-size: 13px; border-bottom: 1px dashed #ccc; }
       .summary-total { display: flex; justify-content: space-between; padding: 8px 0; font-size: 16px; font-weight: 800; border-top: 2px solid #111; margin-top: 4px; }
       .footer { text-align: center; margin-top: 30px; font-size: 12px; color: #555; border-top: 1px dashed #aaa; padding-top: 12px; }
@@ -302,22 +342,39 @@ export default function Billing() {
     </div>
     <table>
       <thead><tr>
-        <th>#</th><th>${t.item}</th>
+        <th>#</th>
+        <th>${t.item}</th>
         <th class="right">${t.rate}</th>
         <th class="center">${t.qty}</th>
+        <th class="center">CGST (% & Amt)</th>
+        <th class="center">SGST (% & Amt)</th>
         <th class="right">${t.amount}</th>
       </tr></thead>
-      <tbody>${inv.items.map((i, idx) => `<tr>
-        <td>${idx + 1}</td><td>${isTamil && i.nameTa ? i.nameTa : i.name}</td>
-        <td class="right">${s.currency} ${Number(i.price).toFixed(2)}</td>
-        <td class="center">${i.qty}</td>
-        <td class="right">${s.currency} ${Number(i.total).toFixed(2)}</td>
-      </tr>`).join('')}</tbody>
-
+      <tbody>${inv.items.map((i, idx) => {
+        const taxRate = i.taxRate || 0
+        const cgstRate = taxRate / 2
+        const sgstRate = taxRate / 2
+        const itemSubtotal = i.price * i.qty
+        const itemTax = (itemSubtotal * taxRate) / 100
+        const cgstAmt = itemTax / 2
+        const sgstAmt = itemTax / 2
+        const itemTotalWithTax = itemSubtotal + itemTax
+        return `<tr>
+          <td>${idx + 1}</td>
+          <td>${isTamil && i.nameTa ? i.nameTa : i.name}</td>
+          <td class="right">${s.currency} ${Number(i.price).toFixed(2)}</td>
+          <td class="center">${i.qty}</td>
+          <td class="center">${cgstRate}%<br><span style="font-size:11px;color:#555">${s.currency} ${cgstAmt.toFixed(2)}</span></td>
+          <td class="center">${sgstRate}%<br><span style="font-size:11px;color:#555">${s.currency} ${sgstAmt.toFixed(2)}</span></td>
+          <td class="right">${s.currency} ${itemTotalWithTax.toFixed(2)}</td>
+        </tr>`
+      }).join('')}</tbody>
     </table>
     <div class="summary">
       <div class="summary-row"><span>${t.subtotal}</span><span>${s.currency} ${inv.subtotal.toFixed(2)}</span></div>
-      <div class="summary-row"><span>${t.tax}</span><span>${s.currency} ${inv.taxAmount.toFixed(2)}</span></div>
+      <div class="summary-row"><span>${t.cgst}</span><span>${s.currency} ${totalCgst.toFixed(2)}</span></div>
+      <div class="summary-row"><span>${t.sgst}</span><span>${s.currency} ${totalSgst.toFixed(2)}</span></div>
+      <div class="summary-row" style="font-weight:600"><span>${t.tax}</span><span>${s.currency} ${inv.taxAmount.toFixed(2)}</span></div>
       ${inv.discount > 0 ? `<div class="summary-row"><span>${t.discount}</span><span>- ${s.currency} ${inv.discount.toFixed(2)}</span></div>` : ''}
       <div class="summary-total"><span>${t.total}</span><span>${s.currency} ${inv.total.toFixed(2)}</span></div>
       ${inv.amountPaid !== undefined ? `<div class="summary-row"><span>${isTamil ? 'செலுத்தியது' : 'Paid'}</span><span>${s.currency} ${Number(inv.amountPaid).toFixed(2)}</span></div>` : ''}

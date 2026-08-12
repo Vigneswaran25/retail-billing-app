@@ -14,7 +14,7 @@ function CustomerForm({ editId, initialData, onSave, onClose }) {
     <>
       <div className="form-grid">
         {[
-          ['Name *', 'name', 'text'], ['Phone', 'phone', 'text'],
+          ['Name *', 'name', 'text'], ['Phone *', 'phone', 'text'],
           ['Email', 'email', 'email'], ['City', 'city', 'text'],
           ['State', 'state', 'text'], ['ZIP', 'zip', 'text'],
           ['GST Number', 'gst', 'text'],
@@ -115,6 +115,7 @@ export default function Customers() {
         initialData={existing}
         onSave={async (data) => {
           if (!data.name) { toast('Name is required', 'error'); return }
+          if (!data.phone) { toast('Phone number is required', 'error'); return }
           try {
             if (editId) { await Store.updateCustomer(editId, data); toast('Customer updated') }
             else { await Store.addCustomer(data); toast('Customer added') }
