@@ -94,6 +94,31 @@ async function autoSetup() {
       qty NUMERIC(10,3) NOT NULL DEFAULT 0, reason TEXT, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )`);
 
+    // ── Database Schema Auto-Migrations (Alter existing tables) ──────────────
+    // 1. Float stock and quantity conversions
+    await client.query('ALTER TABLE products ALTER COLUMN stock TYPE NUMERIC(10,3) USING stock::NUMERIC');
+    await client.query('ALTER TABLE products ALTER COLUMN min_stock TYPE NUMERIC(10,3) USING min_stock::NUMERIC');
+    await client.query('ALTER TABLE invoice_items ALTER COLUMN qty TYPE NUMERIC(10,3) USING qty::NUMERIC');
+    await client.query('ALTER TABLE inventory_log ALTER COLUMN old_stock TYPE NUMERIC(10,3) USING old_stock::NUMERIC');
+    await client.query('ALTER TABLE inventory_log ALTER COLUMN new_stock TYPE NUMERIC(10,3) USING new_stock::NUMERIC');
+    await client.query('ALTER TABLE inventory_log ALTER COLUMN qty TYPE NUMERIC(10,3) USING qty::NUMERIC');
+
+    // 2. Add Tamil Name (name_ta) columns if missing
+    await client.query('ALTER TABLE products ADD COLUMN IF NOT EXISTS name_ta TEXT');
+    await client.query('ALTER TABLE invoice_items ADD COLUMN IF NOT EXISTS name_ta TEXT');
+
+    // 3. Add Partial Payment columns if missing
+    const resCol = await client.query(`
+      SELECT column_name 
+      FROM information_schema.columns 
+      WHERE table_name='invoices' and column_name='amount_paid'
+    `);
+    if (resCol.rows.length === 0) {
+      await client.query('ALTER TABLE invoices ADD COLUMN amount_paid NUMERIC(12,2) NOT NULL DEFAULT 0');
+      await client.query('ALTER TABLE invoices ADD COLUMN balance_due NUMERIC(12,2) NOT NULL DEFAULT 0');
+      await client.query('UPDATE invoices SET amount_paid = total, balance_due = 0');
+    }
+
     await client.query(`CREATE TABLE IF NOT EXISTS settings (
       key TEXT PRIMARY KEY, value JSONB NOT NULL,
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
