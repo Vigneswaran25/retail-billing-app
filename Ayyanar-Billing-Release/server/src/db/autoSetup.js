@@ -7,14 +7,21 @@
  * 3. Inserts default settings & admin user (ON CONFLICT DO NOTHING — safe to re-run)
  */
 
-require('dotenv').config();
+const path = require('path');
+const fs = require('fs');
+const rootEnv = path.resolve(__dirname, '../../.env');
+const localEnv = path.resolve(__dirname, '../.env');
+if (fs.existsSync(rootEnv)) require('dotenv').config({ path: rootEnv });
+else if (fs.existsSync(localEnv)) require('dotenv').config({ path: localEnv });
+else require('dotenv').config();
+
 const { Pool } = require('pg');
 const bcrypt = require('bcryptjs');
 
 async function autoSetup() {
-  const dbName = process.env.DB_NAME || 'ayyanar_billing';
+  const dbName = process.env.DB_NAME || 'retailpro';
   const dbUser = process.env.DB_USER || 'postgres';
-  const dbPassword = process.env.DB_PASSWORD || 'postgres';
+  const dbPassword = process.env.DB_PASSWORD || 'admin123';
   const dbHost = process.env.DB_HOST || 'localhost';
   const dbPort = parseInt(process.env.DB_PORT || '5432', 10);
 
