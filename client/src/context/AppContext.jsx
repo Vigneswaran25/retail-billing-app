@@ -62,18 +62,27 @@ export function AppProvider({ children }) {
     setTimeout(() => setToasts(prev => prev.filter(t => t.id !== id)), 3300);
   }, []);
 
+  const [cartFocusTrigger, setCartFocusTrigger] = useState(0);
+
   const addToCartById = useCallback(async (id) => {
     try {
       const p = await Store.getProduct(id);
       if (!p) return;
       setCart(prev => {
-        const existing = prev.find(c => c.productId === String(id));
-        if (existing) {
+        const existingIndex = prev.findIndex(c => c.productId === String(id));
+        if (existingIndex > -1) {
+          const existing = prev[existingIndex];
           if (existing.qty >= p.stock) return prev;
-          return prev.map(c => c.productId === String(id) ? { ...c, qty: c.qty + 1 } : c);
+          const updatedItem = { ...existing, qty: existing.qty + 1 };
+          const rest = prev.filter((_, idx) => idx !== existingIndex);
+          return [updatedItem, ...rest];
         }
-        return [...prev, { productId: String(p.id), name: p.name, nameTa: p.nameTa || '', price: p.price, taxRate: p.taxRate || 0, qty: 1, stock: p.stock }];
+        return [
+          { productId: String(p.id), name: p.name, nameTa: p.nameTa || '', price: p.price, originalPrice: p.price, taxRate: p.taxRate || 0, qty: 1, stock: p.stock },
+          ...prev
+        ];
       });
+      setCartFocusTrigger(t => t + 1);
     } catch (err) {
       console.error('Failed to add to cart:', err);
     }
@@ -102,6 +111,7 @@ export function AppProvider({ children }) {
     storeName, refreshStoreName,
     settings,
     addToCartById,
+    cartFocusTrigger,
     csvInputRef,
     backupRestoreInputRef,
     logoInputRef,

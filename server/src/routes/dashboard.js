@@ -62,13 +62,13 @@ router.get('/', async (req, res, next) => {
 
     // Top 5 products by revenue
     const topProducts = await db.query(`
-      SELECT ii.name, 
+      SELECT COALESCE(ii.name, ii.product_name, 'Item') AS name, 
              SUM(ii.total) AS revenue,
              SUM(ii.qty) AS qty_sold
       FROM invoice_items ii
       JOIN invoices inv ON ii.invoice_id = inv.id
       WHERE inv.payment_status = 'paid'
-      GROUP BY ii.name
+      GROUP BY COALESCE(ii.name, ii.product_name, 'Item')
       ORDER BY revenue DESC
       LIMIT 5
     `);

@@ -21,12 +21,15 @@ async function apiFetch(path, options = {}) {
     let errMsg = `API error ${res.status}`;
     try { const j = await res.json(); errMsg = j.error || errMsg; } catch {}
     
-    if (res.status === 401 && path !== '/auth/login') {
-      const hadToken = !!localStorage.getItem('retailpro_token');
-      localStorage.removeItem('retailpro_token');
-      localStorage.removeItem('retailpro_user');
-      if (hadToken) {
-        window.location.reload();
+    if ((res.status === 401 || res.status === 400) && path !== '/auth/login') {
+      const isTokenError = res.status === 401 || (errMsg && errMsg.toLowerCase().includes('token'));
+      if (isTokenError) {
+        const hadToken = !!localStorage.getItem('retailpro_token');
+        localStorage.removeItem('retailpro_token');
+        localStorage.removeItem('retailpro_user');
+        if (hadToken) {
+          window.location.reload();
+        }
       }
     }
     

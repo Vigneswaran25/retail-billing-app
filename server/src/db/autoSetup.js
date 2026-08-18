@@ -110,9 +110,13 @@ async function autoSetup() {
     await client.query('ALTER TABLE inventory_log ALTER COLUMN new_stock TYPE NUMERIC(10,3) USING new_stock::NUMERIC');
     await client.query('ALTER TABLE inventory_log ALTER COLUMN qty TYPE NUMERIC(10,3) USING qty::NUMERIC');
 
-    // 2. Add Tamil Name (name_ta) columns if missing
+    // 2. Add Tamil Name (name_ta) and name/product_name columns if missing
     await client.query('ALTER TABLE products ADD COLUMN IF NOT EXISTS name_ta TEXT');
     await client.query('ALTER TABLE invoice_items ADD COLUMN IF NOT EXISTS name_ta TEXT');
+    await client.query('ALTER TABLE invoice_items ADD COLUMN IF NOT EXISTS name TEXT');
+    await client.query('ALTER TABLE invoice_items ADD COLUMN IF NOT EXISTS product_name TEXT');
+    await client.query('UPDATE invoice_items SET name = product_name WHERE name IS NULL AND product_name IS NOT NULL');
+    await client.query('UPDATE invoice_items SET product_name = name WHERE product_name IS NULL AND name IS NOT NULL');
 
     // 3. Add Partial Payment columns if missing
     const resCol = await client.query(`
@@ -151,6 +155,8 @@ async function autoSetup() {
       ['currencyCode', '"INR"'],
       ['taxRates', JSON.stringify([{ name: 'GST 5%', rate: 5 }, { name: 'GST 12%', rate: 12 }, { name: 'GST 18%', rate: 18 }])],
       ['paymentMethods', JSON.stringify(['Cash', 'Card', 'UPI', 'Net Banking'])],
+      ['billQuote', '"Thank you for shopping with us!"'],
+      ['billQuoteTa', '"எங்களுடன் கொள்முதல் செய்ததற்கு நன்றி!"'],
     ];
     for (const [key, value] of defaultSettings) {
       await client.query(

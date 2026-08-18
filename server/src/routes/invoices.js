@@ -25,7 +25,7 @@ const fmtInvoice = (row, items = []) => ({
   items: items.map(i => ({
     id: i.id,
     productId: i.product_id ? String(i.product_id) : '',
-    name: i.name,
+    name: i.name || i.product_name || '',
     nameTa: i.name_ta || '',
     price: parseFloat(i.price),
     qty: i.qty,
@@ -154,8 +154,8 @@ router.post('/',
       // Insert invoice items + reduce stock
       for (const item of items) {
         await client.query(
-          `INSERT INTO invoice_items (invoice_id, product_id, name, name_ta, price, qty, tax_rate, total)
-           VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
+          `INSERT INTO invoice_items (invoice_id, product_id, name, product_name, name_ta, price, qty, tax_rate, total)
+           VALUES ($1,$2,$3,$3,$4,$5,$6,$7,$8)`,
           [
             inv.id,
             item.productId ? parseInt(item.productId, 10) : null,
@@ -237,7 +237,7 @@ router.put('/:id', async (req, res, next) => {
         taxAmount += itemTax;
         
         await client.query(
-          `INSERT INTO invoice_items (invoice_id, product_id, name, name_ta, price, qty, tax_rate, total) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
+          `INSERT INTO invoice_items (invoice_id, product_id, name, product_name, name_ta, price, qty, tax_rate, total) VALUES ($1,$2,$3,$3,$4,$5,$6,$7,$8)`,
           [inv.id, item.productId || null, item.name, item.nameTa || null, item.price, item.qty, item.taxRate || 0, itemTotal]
         );
         

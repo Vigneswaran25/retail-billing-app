@@ -14,6 +14,8 @@ const DEFAULTS = {
   currencyCode: 'INR',
   taxRates: [{ name: 'GST 5%', rate: 5 }, { name: 'GST 12%', rate: 12 }, { name: 'GST 18%', rate: 18 }],
   paymentMethods: ['Cash', 'Card', 'UPI', 'Net Banking'],
+  billQuote: 'Thank you for shopping with us!',
+  billQuoteTa: 'எங்களுடன் கொள்முதல் செய்ததற்கு நன்றி!',
 };
 
 // ── GET /api/settings ────────────────────────────────────────────────────────
@@ -38,7 +40,8 @@ router.put('/', async (req, res, next) => {
 
     const {
       storeName, storeAddress, storePhone, storeEmail, storeGST,
-      currency, currencyCode, taxRates, paymentMethods
+      currency, currencyCode, taxRates, paymentMethods,
+      billQuote, billQuoteTa
     } = req.body;
 
     const entries = {
@@ -48,6 +51,8 @@ router.put('/', async (req, res, next) => {
       currencyCode: currencyCode || 'INR',
       taxRates: (taxRates || []).filter(t => t.name && t.rate > 0),
       paymentMethods: (paymentMethods || []).filter(m => m && m.trim()),
+      billQuote: billQuote !== undefined ? billQuote : 'Thank you for shopping with us!',
+      billQuoteTa: billQuoteTa !== undefined ? billQuoteTa : 'எங்களுடன் கொள்முதல் செய்ததற்கு நன்றி!',
     };
 
     for (const [key, value] of Object.entries(entries)) {

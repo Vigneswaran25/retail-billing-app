@@ -5,7 +5,7 @@ const db = require('../db');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 
-const JWT_SECRET = process.env.JWT_SECRET || 'supersecretkey_change_in_production';
+const JWT_SECRET = process.env.JWT_SECRET || 'AyyanarMetal_SuperSecret_2024_ChangeMeNow!';
 
 router.post('/login', async (req, res, next) => {
   try {

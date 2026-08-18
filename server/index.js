@@ -62,15 +62,32 @@ app.use('/api/dashboard', dashboardRouter);
 app.use('/api/db', dbAdminRouter);
 
 // ── Serve React Build ────────────────────────────────────────────────────────
-const publicPath = path.join(__dirname, 'public');
+const fs = require('fs');
+const candidatePublicPaths = [
+  path.join(__dirname, 'public'),
+  path.join(process.cwd(), 'public'),
+  path.join(process.cwd(), 'server', 'public'),
+  path.join(path.dirname(process.execPath), 'public'),
+  path.join(path.dirname(process.execPath), 'server', 'public'),
+];
+
+let publicPath = candidatePublicPaths[0];
+for (const cand of candidatePublicPaths) {
+  if (fs.existsSync(path.join(cand, 'index.html'))) {
+    publicPath = cand;
+    break;
+  }
+}
+console.log(`📁 Static public path: ${publicPath}`);
+
 app.use(express.static(publicPath));
 app.get('*', (req, res, next) => {
   if (req.path.startsWith('/api') || req.path === '/health') return next();
   const indexPath = path.join(publicPath, 'index.html');
-  if (require('fs').existsSync(indexPath)) {
+  if (fs.existsSync(indexPath)) {
     res.sendFile(indexPath);
   } else {
-    res.status(404).json({ error: 'Route not found' });
+    res.status(404).json({ error: 'Route not found: index.html missing at ' + indexPath });
   }
 });
 

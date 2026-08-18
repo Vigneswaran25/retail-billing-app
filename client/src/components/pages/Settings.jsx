@@ -13,6 +13,8 @@ export default function Settings() {
   const [storeAddress, setStoreAddress] = useState('')
   const [currency, setCurrency] = useState('₹')
   const [currencyCode, setCurrencyCode] = useState('INR')
+  const [billQuote, setBillQuote] = useState('Thank you for shopping with us!')
+  const [billQuoteTa, setBillQuoteTa] = useState('எங்களுடன் கொள்முதல் செய்ததற்கு நன்றி!')
   const [taxRates, setTaxRates] = useState([])
   const [paymentMethods, setPaymentMethods] = useState([])
   const restoreRef = useRef(null)
@@ -26,6 +28,8 @@ export default function Settings() {
       setStoreAddress(s.storeAddress || '')
       setCurrency(s.currency || '₹')
       setCurrencyCode(s.currencyCode || 'INR')
+      setBillQuote(s.billQuote || 'Thank you for shopping with us!')
+      setBillQuoteTa(s.billQuoteTa || 'எங்களுடன் கொள்முதல் செய்ததற்கு நன்றி!')
       setTaxRates(s.taxRates || [])
       setPaymentMethods(s.paymentMethods || [])
       setLoading(false)
@@ -40,6 +44,8 @@ export default function Settings() {
       await Store.saveSettings({
         storeName, storePhone, storeEmail, storeGST, storeAddress,
         currency: currency || '₹', currencyCode: currencyCode || 'INR',
+        billQuote: billQuote || 'Thank you for shopping with us!',
+        billQuoteTa: billQuoteTa || 'எங்களுடன் கொள்முதல் செய்ததற்கு நன்றி!',
         taxRates: taxRates.filter(t => t.name && t.rate > 0),
         paymentMethods: paymentMethods.filter(m => m.trim())
       })
@@ -139,6 +145,34 @@ export default function Settings() {
         </div>
         <div style={{ marginTop: 16 }}>
           <button className="btn btn-primary" onClick={saveSettings}><i className="fas fa-save" /> Save Settings</button>
+        </div>
+      </div>
+
+      {/* Bill & Receipt Configuration */}
+      <div className="card settings-section">
+        <h3><i className="fas fa-quote-left" style={{ marginRight: 8, color: 'var(--accent)' }} />Bill &amp; Receipt Configuration</h3>
+        <div className="form-grid">
+          <div className="form-group full-width">
+            <label>Bill Quote / Footer Message (English)</label>
+            <input
+              type="text"
+              placeholder="e.g. Thank you for shopping with us!"
+              value={billQuote}
+              onChange={e => setBillQuote(e.target.value)}
+            />
+          </div>
+          <div className="form-group full-width">
+            <label>Bill Quote / Footer Message (Tamil / தமிழ்)</label>
+            <input
+              type="text"
+              placeholder="e.g. எங்களுக்குள் கொள்முதல் செய்ததற்கு நன்றி!"
+              value={billQuoteTa}
+              onChange={e => setBillQuoteTa(e.target.value)}
+            />
+          </div>
+        </div>
+        <div style={{ marginTop: 16 }}>
+          <button className="btn btn-primary" onClick={saveSettings}><i className="fas fa-save" /> Save Bill Quotes</button>
         </div>
       </div>
 

@@ -1,145 +1,10 @@
 import { useState, useMemo, useEffect, useRef } from 'react'
 import { useApp } from '../../context/AppContext.jsx'
 import Store, { Utils } from '../../store/store.js'
-
-function Receipt({ inv, onClose, onPrint }) {
-  const { settings } = useApp()
-  const s = settings || { storeName: 'AYYANAR METALS AND FURNITURES', storeAddress: '', storePhone: '', storeEmail: '', currency: '₹' }
-  const totalCgst = (inv.taxAmount || 0) / 2
-  const totalSgst = (inv.taxAmount || 0) / 2
-
-  return (
-    <div>
-      <div style={{ textAlign: 'center', marginBottom: 16 }}>
-        <img
-          src="/logo.jpg"
-          alt="Logo"
-          style={{ width: 64, height: 64, borderRadius: '50%', objectFit: 'cover', margin: '0 auto 8px', display: 'block', border: '1px solid #d4af37' }}
-        />
-        <h2 style={{ fontSize: '1.2rem' }}>{s.storeName}</h2>
-        <p style={{ fontSize: '.8rem', color: 'var(--text-secondary)' }}>{s.storeAddress}</p>
-        <p style={{ fontSize: '.8rem', color: 'var(--text-secondary)' }}>{s.storePhone} | {s.storeEmail}</p>
-        {s.storeGST && <p style={{ fontSize: '.75rem', color: 'var(--text-muted)' }}>GSTIN: {s.storeGST}</p>}
-      </div>
-      <div style={{ borderTop: '1px dashed var(--border)', borderBottom: '1px dashed var(--border)', padding: '8px 0', margin: '8px 0' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '.85rem' }}>
-          <span><strong>{inv.invoiceNumber}</strong></span>
-          <span>{Utils.formatDateTime(inv.createdAt)}</span>
-        </div>
-        <div style={{ fontSize: '.8rem', color: 'var(--text-secondary)', marginTop: 4 }}>Customer: {inv.customerName}</div>
-      </div>
-      <table style={{ width: '100%', fontSize: '.8rem', margin: '8px 0' }}>
-        <thead>
-          <tr>
-            <th style={{ textAlign: 'left', padding: '4px 0' }}>Item</th>
-            <th style={{ textAlign: 'center' }}>Qty</th>
-            <th style={{ textAlign: 'right' }}>Price</th>
-            <th style={{ textAlign: 'center' }}>CGST</th>
-            <th style={{ textAlign: 'center' }}>SGST</th>
-            <th style={{ textAlign: 'right' }}>Total</th>
-          </tr>
-        </thead>
-        <tbody>
-          {inv.items.map((item, i) => {
-            const taxRate = item.taxRate || 0
-            const cgstRate = taxRate / 2
-            const sgstRate = taxRate / 2
-            const itemSubtotal = item.price * item.qty
-            const itemTax = (itemSubtotal * taxRate) / 100
-            const cgstAmt = itemTax / 2
-            const sgstAmt = itemTax / 2
-            const itemTotalWithTax = itemSubtotal + itemTax
-            return (
-              <tr key={i}>
-                <td style={{ padding: '4px 0' }}>{item.name}</td>
-                <td style={{ textAlign: 'center' }}>{item.qty}</td>
-                <td style={{ textAlign: 'right' }}>{Utils.currency(item.price)}</td>
-                <td style={{ textAlign: 'center', fontSize: '.75rem' }}>
-                  {cgstRate}%<br /><span style={{ color: 'var(--text-muted)' }}>{Utils.currency(cgstAmt)}</span>
-                </td>
-                <td style={{ textAlign: 'center', fontSize: '.75rem' }}>
-                  {sgstRate}%<br /><span style={{ color: 'var(--text-muted)' }}>{Utils.currency(sgstAmt)}</span>
-                </td>
-                <td style={{ textAlign: 'right' }}>{Utils.currency(itemTotalWithTax)}</td>
-              </tr>
-            )
-          })}
-        </tbody>
-      </table>
-      <div style={{ borderTop: '1px dashed var(--border)', paddingTop: 8, fontSize: '.85rem' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', padding: '2px 0' }}><span>Subtotal</span><span>{Utils.currency(inv.subtotal)}</span></div>
-        <div style={{ display: 'flex', justifyContent: 'space-between', padding: '2px 0' }}><span>CGST Amount</span><span>{Utils.currency(totalCgst)}</span></div>
-        <div style={{ display: 'flex', justifyContent: 'space-between', padding: '2px 0' }}><span>SGST Amount</span><span>{Utils.currency(totalSgst)}</span></div>
-        <div style={{ display: 'flex', justifyContent: 'space-between', padding: '2px 0', fontWeight: 600 }}><span>Total Tax</span><span>{Utils.currency(inv.taxAmount)}</span></div>
-        {inv.discount > 0 && <div style={{ display: 'flex', justifyContent: 'space-between', padding: '2px 0' }}><span>Discount</span><span>-{Utils.currency(inv.discount)}</span></div>}
-        <div style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', fontSize: '1.1rem', fontWeight: 800, borderTop: '1px solid var(--border)', marginTop: 4 }}>
-          <span>Total</span>
-          <span style={{ color: 'var(--accent-light)' }}>{Utils.currency(inv.total)}</span>
-        </div>
-        {inv.amountPaid !== undefined && (
-          <div style={{ display: 'flex', justifyContent: 'space-between', padding: '2px 0', fontSize: '.8rem', color: 'var(--text-secondary)' }}>
-            <span>Amount Paid</span><span>{Utils.currency(inv.amountPaid)}</span>
-          </div>
-        )}
-        {(inv.balanceDue || 0) > 0 && (
-          <div style={{ display: 'flex', justifyContent: 'space-between', padding: '2px 0', fontSize: '.85rem', color: 'red', fontWeight: 'bold' }}>
-            <span>Balance Due</span><span>{Utils.currency(inv.balanceDue)}</span>
-          </div>
-        )}
-        <div style={{ display: 'flex', justifyContent: 'space-between', padding: '2px 0', fontSize: '.8rem', color: 'var(--text-secondary)' }}>
-          <span>Payment</span><span>{inv.paymentMethod}</span>
-        </div>
-      </div>
-      <div style={{ textAlign: 'center', marginTop: 16, fontSize: '.75rem', color: 'var(--text-muted)' }}>Thank you for shopping with us!</div>
-    </div>
-  )
-}
-
-const TRANSLATIONS = {
-  en: {
-    bill: 'TAX INVOICE',
-    invoiceNo: 'Invoice No',
-    date: 'Date',
-    customer: 'Customer',
-    walkIn: 'Walk-in Customer',
-    item: 'Item',
-    qty: 'Qty',
-    rate: 'Rate',
-    amount: 'Amount',
-    subtotal: 'Subtotal',
-    tax: 'Total Tax',
-    cgst: 'CGST',
-    sgst: 'SGST',
-    discount: 'Discount',
-    total: 'TOTAL',
-    payment: 'Payment',
-    thankyou: 'Thank you for shopping with us!',
-    gst: 'GSTIN',
-  },
-  ta: {
-    bill: 'வரி விலைப்பட்டியல்',
-    invoiceNo: 'விலைப்பட்டியல் எண்',
-    date: 'தேதி',
-    customer: 'வாடிக்கையாளர்',
-    walkIn: 'நேரடி வாடிக்கையாளர்',
-    item: 'பொருள்',
-    qty: 'அளவு',
-    rate: 'விலை',
-    amount: 'தொகை',
-    subtotal: 'உப மொத்தம்',
-    tax: 'மொத்த வரி',
-    cgst: 'மத்திய வரி (CGST)',
-    sgst: 'மாநில வரி (SGST)',
-    discount: 'தள்ளுபடி',
-    total: 'மொத்தம்',
-    payment: 'கட்டணம்',
-    thankyou: 'எங்களுடன் கொள்முதல் செய்ததற்கு நன்றி!',
-    gst: 'ஜிஎஸ்டி எண்',
-  }
-}
+import { ReceiptModal, printReceipt } from '../ui/Receipt.jsx'
 
 export default function Billing() {
-  const { cart, setCart, posDiscount, setPosDiscount, posDiscountType, setPosDiscountType, openModal, closeModal, toast, addToCartById, settings, editInvoiceData, setEditInvoiceData, navigate } = useApp()
+  const { cart, setCart, posDiscount, setPosDiscount, posDiscountType, setPosDiscountType, openModal, closeModal, toast, addToCartById, cartFocusTrigger, settings, editInvoiceData, setEditInvoiceData, navigate } = useApp()
   const [search, setSearch] = useState('')
   const [catFilter, setCatFilter] = useState('')
   const [billLang, setBillLang] = useState('en')
@@ -157,6 +22,20 @@ export default function Billing() {
   const [editInvoiceId, setEditInvoiceId] = useState(null)
   const [selectedCustomer, setSelectedCustomer] = useState('')
   const [selectedPayment, setSelectedPayment] = useState('Cash')
+
+  const firstRateInputRef = useRef(null)
+
+  useEffect(() => {
+    if (cartFocusTrigger > 0 && cart.length > 0) {
+      const timer = setTimeout(() => {
+        if (firstRateInputRef.current) {
+          firstRateInputRef.current.focus()
+          firstRateInputRef.current.select()
+        }
+      }, 50)
+      return () => clearTimeout(timer)
+    }
+  }, [cartFocusTrigger])
 
   const refresh = async () => {
     try {
@@ -217,19 +96,17 @@ export default function Billing() {
     setCart(prev => {
       const updated = [...prev]
       const item = { ...updated[idx] }
+      item.rawQty = value
       const p = products.find(prod => String(prod.id) === String(item.productId))
-      
-      let newQty = parseFloat(value)
-      if (isNaN(newQty)) newQty = 0
-      
-      item.qty = newQty
-      if (item.qty < 0) item.qty = 0
-      
-      if (p && item.qty > p.stock && editInvoiceId === null) {
+      let parsed = parseFloat(value)
+      if (isNaN(parsed)) parsed = 0
+      if (parsed < 0) parsed = 0
+      if (p && parsed > p.stock && editInvoiceId === null) {
         toast('Max stock reached', 'warning')
-        item.qty = p.stock
+        parsed = p.stock
+        item.rawQty = p.stock
       }
-      
+      item.qty = parsed
       updated[idx] = item
       return updated
     })
@@ -239,6 +116,7 @@ export default function Billing() {
     setCart(prev => {
       const updated = [...prev]
       const item = { ...updated[idx] }
+      item.rawPrice = value
       const parsed = parseFloat(value)
       item.price = isNaN(parsed) || parsed < 0 ? 0 : parsed
       updated[idx] = item
@@ -250,6 +128,7 @@ export default function Billing() {
     setCart(prev => {
       const updated = [...prev]
       const item = { ...updated[idx] }
+      item.rawTaxRate = value
       const parsed = parseFloat(value)
       item.taxRate = isNaN(parsed) || parsed < 0 ? 0 : parsed
       updated[idx] = item
@@ -296,104 +175,16 @@ export default function Billing() {
     addToCartById(productId)
   }
 
-  const printReceipt = (inv) => {
-    const s = settings || { storeName: 'AYYANAR METALS AND FURNITURES', storeAddress: '', storePhone: '', storeGST: '', currency: '₹' }
-    const t = TRANSLATIONS[billLang]
-    const isTamil = billLang === 'ta'
-    const fontLink = isTamil
-      ? `<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Tamil&display=swap" rel="stylesheet">`
-      : ''
-    const fontFamily = isTamil ? `'Noto Sans Tamil', sans-serif` : `'Segoe UI', Arial, sans-serif`
-    const totalCgst = (inv.taxAmount || 0) / 2
-    const totalSgst = (inv.taxAmount || 0) / 2
-
-    const printHtml = `<!DOCTYPE html><html><head><meta charset="UTF-8">${fontLink}<style>
-      @page { size: A4; margin: 18mm 20mm; }
-      * { box-sizing: border-box; margin: 0; padding: 0; }
-      body { font-family: ${fontFamily}; font-size: 13px; color: #111; background: #fff; }
-      .header { text-align: center; margin-bottom: 14px; }
-      .header h1 { font-size: 20px; font-weight: 700; letter-spacing: 1px; margin-bottom: 4px; }
-      .header p { font-size: 12px; color: #444; line-height: 1.5; }
-      .bill-title { text-align: center; font-size: 15px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; border-top: 2px solid #111; border-bottom: 2px solid #111; padding: 6px 0; margin: 12px 0; }
-      .meta { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 14px; }
-      .meta div { line-height: 1.8; }
-      table { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
-      thead tr { background: #111; color: #fff; }
-      thead th { padding: 7px 8px; font-size: 12px; text-align: left; }
-      tbody tr:nth-child(even) { background: #f7f7f7; }
-      tbody td { padding: 6px 8px; font-size: 12px; border-bottom: 1px solid #e0e0e0; }
-      .right { text-align: right; }
-      .center { text-align: center; }
-      .summary { margin-left: auto; width: 280px; margin-top: 8px; }
-      .summary-row { display: flex; justify-content: space-between; padding: 4px 0; font-size: 13px; border-bottom: 1px dashed #ccc; }
-      .summary-total { display: flex; justify-content: space-between; padding: 8px 0; font-size: 16px; font-weight: 800; border-top: 2px solid #111; margin-top: 4px; }
-      .footer { text-align: center; margin-top: 30px; font-size: 12px; color: #555; border-top: 1px dashed #aaa; padding-top: 12px; }
-      @media print { body { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
-    </style></head><body>
-    <div class="header">
-      <img src="/logo.jpg" alt="Logo" style="width: 70px; height: 70px; border-radius: 50%; object-fit: cover; margin-bottom: 8px; border: 1px solid #111;" /><br>
-      <h1>${s.storeName}</h1>
-      <p>${s.storeAddress}<br>${s.storePhone}${s.storeEmail ? ' | ' + s.storeEmail : ''}${s.storeGST ? '<br>' + t.gst + ': ' + s.storeGST : ''}</p>
-    </div>
-    <div class="bill-title">${t.bill}</div>
-    <div class="meta">
-      <div><strong>${t.invoiceNo}:</strong> ${inv.invoiceNumber}<br><strong>${t.customer}:</strong> ${inv.customerName || t.walkIn}</div>
-      <div style="text-align:right"><strong>${t.date}:</strong> ${Utils.formatDateTime(inv.createdAt)}<br><strong>${t.payment}:</strong> ${inv.paymentMethod}</div>
-    </div>
-    <table>
-      <thead><tr>
-        <th>#</th>
-        <th>${t.item}</th>
-        <th class="right">${t.rate}</th>
-        <th class="center">${t.qty}</th>
-        <th class="center">CGST (% & Amt)</th>
-        <th class="center">SGST (% & Amt)</th>
-        <th class="right">${t.amount}</th>
-      </tr></thead>
-      <tbody>${inv.items.map((i, idx) => {
-        const taxRate = i.taxRate || 0
-        const cgstRate = taxRate / 2
-        const sgstRate = taxRate / 2
-        const itemSubtotal = i.price * i.qty
-        const itemTax = (itemSubtotal * taxRate) / 100
-        const cgstAmt = itemTax / 2
-        const sgstAmt = itemTax / 2
-        const itemTotalWithTax = itemSubtotal + itemTax
-        return `<tr>
-          <td>${idx + 1}</td>
-          <td>${isTamil && i.nameTa ? i.nameTa : i.name}</td>
-          <td class="right">${s.currency} ${Number(i.price).toFixed(2)}</td>
-          <td class="center">${i.qty}</td>
-          <td class="center">${cgstRate}%<br><span style="font-size:11px;color:#555">${s.currency} ${cgstAmt.toFixed(2)}</span></td>
-          <td class="center">${sgstRate}%<br><span style="font-size:11px;color:#555">${s.currency} ${sgstAmt.toFixed(2)}</span></td>
-          <td class="right">${s.currency} ${itemTotalWithTax.toFixed(2)}</td>
-        </tr>`
-      }).join('')}</tbody>
-    </table>
-    <div class="summary">
-      <div class="summary-row"><span>${t.subtotal}</span><span>${s.currency} ${inv.subtotal.toFixed(2)}</span></div>
-      <div class="summary-row"><span>${t.cgst}</span><span>${s.currency} ${totalCgst.toFixed(2)}</span></div>
-      <div class="summary-row"><span>${t.sgst}</span><span>${s.currency} ${totalSgst.toFixed(2)}</span></div>
-      <div class="summary-row" style="font-weight:600"><span>${t.tax}</span><span>${s.currency} ${inv.taxAmount.toFixed(2)}</span></div>
-      ${inv.discount > 0 ? `<div class="summary-row"><span>${t.discount}</span><span>- ${s.currency} ${inv.discount.toFixed(2)}</span></div>` : ''}
-      <div class="summary-total"><span>${t.total}</span><span>${s.currency} ${inv.total.toFixed(2)}</span></div>
-      ${inv.amountPaid !== undefined ? `<div class="summary-row"><span>${isTamil ? 'செலுத்தியது' : 'Paid'}</span><span>${s.currency} ${Number(inv.amountPaid).toFixed(2)}</span></div>` : ''}
-      ${(inv.balanceDue || 0) > 0 ? `<div class="summary-row" style="color:red;font-weight:700"><span>${isTamil ? 'நிலுவை' : 'Balance Due'}</span><span>${s.currency} ${Number(inv.balanceDue).toFixed(2)}</span></div>` : ''}
-    </div>
-    <div class="footer">${t.thankyou}</div>
-    <script>window.onload=function(){window.print()}<\/script>
-    </body></html>`
-    const w = window.open('', '_blank')
-    w.document.write(printHtml)
-    w.document.close()
+  const handlePrint = (inv) => {
+    printReceipt(inv, settings, billLang)
   }
 
   const showReceipt = (inv) => {
     openModal(
       'Receipt — ' + inv.invoiceNumber,
-      <Receipt inv={inv} />,
+      <ReceiptModal inv={inv} settings={settings} lang={billLang} setLang={setBillLang} />,
       <div style={{ display: 'flex', gap: 10 }}>
-        <button className="btn btn-secondary" onClick={() => printReceipt(inv)}>
+        <button className="btn btn-secondary" onClick={() => handlePrint(inv)}>
           <i className="fas fa-print" /> Print
         </button>
         <button className="btn btn-primary" onClick={() => { closeModal(); refresh() }}>
@@ -566,77 +357,122 @@ export default function Billing() {
               <p style={{ fontSize: '.8rem' }}>Click products to add</p>
             </div>
           ) : cart.map((c, idx) => (
-            <div key={idx} className="cart-item">
-              <div className="cart-item-info">
-                <div className="cart-item-name">{c.name}</div>
-                <div className="cart-item-price" style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                  <span style={{ fontSize: '.7rem', color: 'var(--text-muted)' }}>Rate:</span>
+            <div key={idx} style={{
+              background: 'var(--bg-secondary)',
+              border: '1px solid var(--border)',
+              borderRadius: 'var(--radius-sm)',
+              padding: '10px 12px',
+              marginBottom: 8,
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 8
+            }}>
+              {/* Item Header */}
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div style={{ flex: 1, minWidth: 0, paddingRight: 8 }}>
+                  <span style={{ fontWeight: 700, fontSize: '.9rem', color: 'var(--text-primary)' }}>{c.name}</span>
+                  {c.nameTa && <span style={{ fontSize: '.78rem', color: 'var(--text-muted)', marginLeft: 6 }}>({c.nameTa})</span>}
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <span style={{ fontWeight: 800, fontSize: '1rem', color: 'var(--accent-light)' }}>
+                    {Utils.currency(c.price * c.qty)}
+                  </span>
+                  <button
+                    className="btn-icon"
+                    title="Remove item"
+                    onClick={() => setCart(prev => prev.filter((_, i) => i !== idx))}
+                    style={{ color: 'var(--danger)', padding: '2px 6px' }}
+                  >
+                    <i className="fas fa-trash-alt" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Item Controls Row */}
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap', background: 'var(--bg-card)', padding: '6px 10px', borderRadius: 6, border: '1px solid rgba(255,255,255,0.05)' }}>
+                {/* Rate Input */}
+                <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                  <span style={{ fontSize: '.75rem', fontWeight: 600, color: 'var(--text-secondary)' }}>Rate:</span>
+                  <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+                    <span style={{ position: 'absolute', left: 6, fontSize: '.75rem', color: 'var(--accent-light)', fontWeight: 700 }}>{s.currency || '₹'}</span>
+                    <input
+                      ref={idx === 0 ? firstRateInputRef : null}
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={c.rawPrice !== undefined ? c.rawPrice : (c.price === 0 ? '' : c.price)}
+                      placeholder="0.00"
+                      onFocus={e => e.target.select()}
+                      onChange={e => updatePrice(idx, e.target.value)}
+                      onBlur={() => setCart(prev => prev.map((item, i) => i === idx ? { ...item, rawPrice: undefined } : item))}
+                      style={{
+                        width: 88,
+                        padding: '4px 6px 4px 18px',
+                        fontSize: '.85rem',
+                        fontWeight: 700,
+                        border: '1.5px solid var(--accent)',
+                        borderRadius: 6,
+                        background: 'var(--bg-input)',
+                        color: 'var(--text-primary)',
+                        textAlign: 'right'
+                      }}
+                    />
+                  </div>
+                  {c.originalPrice !== undefined && c.price !== c.originalPrice && (
+                    <button
+                      className="btn-icon"
+                      title={`Reset to catalog price (${Utils.currency(c.originalPrice)})`}
+                      onClick={() => updatePrice(idx, c.originalPrice)}
+                      style={{ fontSize: '.75rem', color: 'var(--warning)', padding: '2px 4px' }}
+                    >
+                      <i className="fas fa-undo" />
+                    </button>
+                  )}
+                </div>
+
+                {/* Qty Input */}
+                <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                  <span style={{ fontSize: '.75rem', fontWeight: 600, color: 'var(--text-secondary)' }}>Qty:</span>
+                  <button
+                    onClick={() => updateQty(idx, Math.max(0, c.qty - 1))}
+                    style={{ width: 24, height: 24, borderRadius: 4, background: 'var(--bg-input)', border: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700 }}
+                  >-</button>
                   <input
                     type="number"
                     min="0"
-                    step="0.01"
-                    value={c.price === 0 ? '' : c.price}
-                    placeholder="0"
+                    step="any"
+                    value={c.rawQty !== undefined ? c.rawQty : (c.qty === 0 ? '' : c.qty)}
                     onFocus={e => e.target.select()}
-                    onChange={e => updatePrice(idx, e.target.value)}
-                    onBlur={e => { if (e.target.value === '') updatePrice(idx, 0) }}
-                    style={{
-                      width: 70,
-                      padding: '2px 6px',
-                      fontSize: '.82rem',
-                      border: '1px solid var(--border)',
-                      borderRadius: 6,
-                      background: 'var(--bg-card)',
-                      color: 'var(--text-primary)',
-                      textAlign: 'right'
+                    onChange={e => updateQty(idx, e.target.value)}
+                    onBlur={() => {
+                      setCart(prev => prev.filter((item, i) => {
+                        if (i !== idx) return true
+                        return item.qty > 0
+                      }).map((item, i) => i === idx ? { ...item, rawQty: undefined } : item))
                     }}
+                    style={{ width: 52, textAlign: 'center', padding: '4px 2px', fontSize: '.85rem', fontWeight: 700, borderRadius: 4, border: '1px solid var(--border)', background: 'var(--bg-input)' }}
                   />
-                  <span style={{ fontSize: '.75rem', color: 'var(--text-muted)' }}>× {c.qty}</span>
+                  <button
+                    onClick={() => updateQty(idx, c.qty + 1)}
+                    style={{ width: 24, height: 24, borderRadius: 4, background: 'var(--bg-input)', border: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700 }}
+                  >+</button>
                 </div>
-                <div className="cart-item-price" style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                  <span style={{ fontSize: '.7rem', color: 'var(--text-muted)' }}>Tax:</span>
+
+                {/* Tax Input */}
+                <div style={{ display: 'flex', alignItems: 'center', gap: 3 }}>
+                  <span style={{ fontSize: '.75rem', color: 'var(--text-muted)' }}>Tax:</span>
                   <input
                     type="number"
                     min="0"
                     step="0.5"
-                    value={c.taxRate === 0 ? '' : c.taxRate}
-                    placeholder="0"
+                    value={c.rawTaxRate !== undefined ? c.rawTaxRate : (c.taxRate === 0 ? '' : c.taxRate)}
                     onFocus={e => e.target.select()}
                     onChange={e => updateTaxRate(idx, e.target.value)}
-                    onBlur={e => { if (e.target.value === '') updateTaxRate(idx, 0) }}
-                    style={{
-                      width: 50,
-                      padding: '2px 4px',
-                      fontSize: '.82rem',
-                      border: '1px solid var(--border)',
-                      borderRadius: 6,
-                      background: 'var(--bg-card)',
-                      color: 'var(--text-primary)',
-                      textAlign: 'right'
-                    }}
+                    onBlur={() => setCart(prev => prev.map((item, i) => i === idx ? { ...item, rawTaxRate: undefined } : item))}
+                    style={{ width: 44, padding: '3px 4px', fontSize: '.8rem', textAlign: 'right', borderRadius: 4, border: '1px solid var(--border)', background: 'var(--bg-input)' }}
                   />
                   <span style={{ fontSize: '.7rem', color: 'var(--text-muted)' }}>%</span>
                 </div>
-              </div>
-              <div className="cart-item-qty">
-                <input
-                  type="number"
-                  min="0"
-                  step="any"
-                  value={c.qty === 0 ? '' : c.qty}
-                  onFocus={e => e.target.select()}
-                  onChange={e => updateQty(idx, e.target.value)}
-                  onBlur={e => {
-                    if (e.target.value === '' || parseFloat(e.target.value) === 0) {
-                      setCart(prev => prev.filter((_, i) => i !== idx))
-                    }
-                  }}
-                  style={{ width: 60, textAlign: 'center', padding: '4px', borderRadius: 4, border: '1px solid var(--border)', background: 'var(--bg-card)' }}
-                />
-              </div>
-              <div className="cart-item-total">{Utils.currency(c.price * c.qty)}</div>
-              <div className="cart-item-remove" onClick={() => setCart(prev => prev.filter((_, i) => i !== idx))}>
-                <i className="fas fa-times" />
               </div>
             </div>
           ))}
