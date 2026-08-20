@@ -95,27 +95,19 @@ export function printReceipt(inv, settings, lang = 'en') {
       <th>${t.item}</th>
       <th class="right">${t.rate}</th>
       <th class="center">${t.qty}</th>
-      <th class="center">CGST (% & Amt)</th>
-      <th class="center">SGST (% & Amt)</th>
+      <th class="center">GST %</th>
       <th class="right">${t.amount}</th>
     </tr></thead>
-    <tbody>${(inv.items || []).map((i, idx) => {
+    <tbody>${(inv.items || []).slice().reverse().map((i, idx) => {
       const taxRate = i.taxRate || 0
-      const cgstRate = taxRate / 2
-      const sgstRate = taxRate / 2
       const itemSubtotal = i.price * i.qty
-      const itemTax = (itemSubtotal * taxRate) / 100
-      const cgstAmt = itemTax / 2
-      const sgstAmt = itemTax / 2
-      const itemTotalWithTax = itemSubtotal + itemTax
       return `<tr>
         <td>${idx + 1}</td>
         <td>${isTamil && i.nameTa ? i.nameTa : i.name}</td>
         <td class="right">${s.currency || '₹'} ${Number(i.price).toFixed(2)}</td>
         <td class="center">${i.qty}</td>
-        <td class="center">${cgstRate}%<br><span style="font-size:11px;color:#555">${s.currency || '₹'} ${cgstAmt.toFixed(2)}</span></td>
-        <td class="center">${sgstRate}%<br><span style="font-size:11px;color:#555">${s.currency || '₹'} ${sgstAmt.toFixed(2)}</span></td>
-        <td class="right">${s.currency || '₹'} ${itemTotalWithTax.toFixed(2)}</td>
+        <td class="center">${taxRate}%</td>
+        <td class="right">${s.currency || '₹'} ${itemSubtotal.toFixed(2)}</td>
       </tr>`
     }).join('')}</tbody>
   </table>
@@ -198,21 +190,14 @@ export function ReceiptModal({ inv, settings, lang = 'en', setLang }) {
             <th style={{ textAlign: 'left', padding: '6px 4px' }}>{t.item}</th>
             <th style={{ textAlign: 'right', padding: '6px 4px' }}>{t.rate}</th>
             <th style={{ textAlign: 'center', padding: '6px 4px' }}>{t.qty}</th>
-            <th style={{ textAlign: 'center', padding: '6px 4px' }}>CGST</th>
-            <th style={{ textAlign: 'center', padding: '6px 4px' }}>SGST</th>
+            <th style={{ textAlign: 'center', padding: '6px 4px' }}>GST %</th>
             <th style={{ textAlign: 'right', padding: '6px 4px' }}>{t.amount}</th>
           </tr>
         </thead>
         <tbody>
-          {(inv.items || []).map((item, i) => {
+          {(inv.items || []).slice().reverse().map((item, i) => {
             const taxRate = item.taxRate || 0
-            const cgstRate = taxRate / 2
-            const sgstRate = taxRate / 2
             const itemSubtotal = item.price * item.qty
-            const itemTax = (itemSubtotal * taxRate) / 100
-            const cgstAmt = itemTax / 2
-            const sgstAmt = itemTax / 2
-            const itemTotalWithTax = itemSubtotal + itemTax
             return (
               <tr key={i} style={{ background: i % 2 === 1 ? '#f9f9f9' : '#ffffff', borderBottom: '1px solid #eee' }}>
                 <td style={{ padding: '6px 4px', color: '#666' }}>{i + 1}</td>
@@ -220,12 +205,9 @@ export function ReceiptModal({ inv, settings, lang = 'en', setLang }) {
                 <td style={{ textAlign: 'right', padding: '6px 4px', color: '#111' }}>{Utils.currency(item.price)}</td>
                 <td style={{ textAlign: 'center', padding: '6px 4px', color: '#111' }}>{item.qty}</td>
                 <td style={{ textAlign: 'center', fontSize: '.75rem', padding: '6px 4px', color: '#444' }}>
-                  {cgstRate}%<br /><span style={{ color: '#777' }}>{Utils.currency(cgstAmt)}</span>
+                  {taxRate}%
                 </td>
-                <td style={{ textAlign: 'center', fontSize: '.75rem', padding: '6px 4px', color: '#444' }}>
-                  {sgstRate}%<br /><span style={{ color: '#777' }}>{Utils.currency(sgstAmt)}</span>
-                </td>
-                <td style={{ textAlign: 'right', padding: '6px 4px', color: '#111', fontWeight: 600 }}>{Utils.currency(itemTotalWithTax)}</td>
+                <td style={{ textAlign: 'right', padding: '6px 4px', color: '#111', fontWeight: 600 }}>{Utils.currency(itemSubtotal)}</td>
               </tr>
             )
           })}
