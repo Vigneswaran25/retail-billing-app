@@ -421,6 +421,7 @@ export default function Billing() {
                   {c.originalPrice !== undefined && c.price !== c.originalPrice && (
                     <button
                       className="btn-icon"
+                      tabIndex={-1}
                       title={`Reset to catalog price (${Utils.currency(c.originalPrice)})`}
                       onClick={() => updatePrice(idx, c.originalPrice)}
                       style={{ fontSize: '.75rem', color: 'var(--warning)', padding: '2px 4px' }}
@@ -434,6 +435,7 @@ export default function Billing() {
                 <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
                   <span style={{ fontSize: '.75rem', fontWeight: 600, color: 'var(--text-secondary)' }}>Qty:</span>
                   <button
+                    tabIndex={-1}
                     onClick={() => updateQty(idx, Math.max(0, c.qty - 1))}
                     style={{ width: 24, height: 24, borderRadius: 4, background: 'var(--bg-input)', border: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700 }}
                   >-</button>
@@ -453,6 +455,7 @@ export default function Billing() {
                     style={{ width: 52, textAlign: 'center', padding: '4px 2px', fontSize: '.85rem', fontWeight: 700, borderRadius: 4, border: '1px solid var(--border)', background: 'var(--bg-input)' }}
                   />
                   <button
+                    tabIndex={-1}
                     onClick={() => updateQty(idx, c.qty + 1)}
                     style={{ width: 24, height: 24, borderRadius: 4, background: 'var(--bg-input)', border: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700 }}
                   >+</button>
