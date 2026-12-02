@@ -16,17 +16,29 @@ const NAV_ITEMS = [
   { page: 'settings', icon: 'fa-cog', label: 'Settings' },
 ]
 
+const SUPERADMIN_EXTRA_ITEMS = [
+  { section: 'SUPER ADMIN' },
+  { page: 'tenants', icon: 'fa-store', label: 'Register New Shop' },
+]
+
 export default function Sidebar() {
-  const { currentPage, navigate, sidebarCollapsed, setSidebarCollapsed, sidebarMobileOpen, storeName } = useApp()
+  const { currentPage, navigate, sidebarCollapsed, setSidebarCollapsed, sidebarMobileOpen, storeName, user, tenant } = useApp()
+  const isSuperAdmin = user?.role === 'superadmin'
+  const navItems = isSuperAdmin ? [...NAV_ITEMS, ...SUPERADMIN_EXTRA_ITEMS] : NAV_ITEMS
+  const showAyyanarLogo = tenant?.shopCode === 'ayyanar-metal'
 
   return (
     <aside className={`sidebar${sidebarCollapsed ? ' collapsed' : ''}${sidebarMobileOpen ? ' mobile-open' : ''}`}>
       <div className="sidebar-header">
         <div className="logo">
           <div className="logo-icon" style={{ overflow: 'hidden', padding: 0 }}>
-            <img src="/logo.jpg" alt="Logo" style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 'var(--radius-sm)' }} />
+            {showAyyanarLogo ? (
+              <img src="/logo.jpg" alt="Logo" style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 'var(--radius-sm)' }} />
+            ) : (
+              <i className="fas fa-bolt" />
+            )}
           </div>
-          <span className="logo-text">Ayyanar Metals and Furnitures</span>
+          <span className="logo-text">{storeName}</span>
         </div>
         <button
           className="sidebar-toggle"
@@ -38,7 +50,7 @@ export default function Sidebar() {
       </div>
 
       <nav className="sidebar-nav">
-        {NAV_ITEMS.map((item, idx) => {
+        {navItems.map((item, idx) => {
           if (item.section) {
             return <div key={idx} className="nav-section-label">{item.section}</div>
           }

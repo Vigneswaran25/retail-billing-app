@@ -3,7 +3,8 @@ import { useApp } from '../../context/AppContext.jsx'
 import Store, { Utils } from '../../store/store.js'
 
 export default function TopBar({ title }) {
-  const { navigate, setSidebarMobileOpen, addToCartById, toast } = useApp()
+  const { navigate, setSidebarMobileOpen, addToCartById, user } = useApp()
+  const isSuperAdmin = user?.role === 'superadmin'
   const [query, setQuery] = useState('')
   const [results, setResults] = useState([])
   const [showResults, setShowResults] = useState(false)
@@ -148,6 +149,24 @@ export default function TopBar({ title }) {
               </div>
             )}
           </div>
+
+          {/* SuperAdmin Only: Register New Shop Button */}
+          {isSuperAdmin && (
+            <button
+              className="action-btn"
+              aria-label="Register New Shop"
+              onClick={() => navigate('tenants')}
+              style={{
+                background: 'rgba(108, 92, 231, 0.16)',
+                color: 'var(--accent-light)',
+                border: '1px solid rgba(108, 92, 231, 0.35)',
+                fontWeight: 600,
+              }}
+            >
+              <i className="fas fa-store" />
+              <span>Register New Shop</span>
+            </button>
+          )}
 
           {/* Quick Sale Button */}
           <button className="action-btn quick-sale-btn" aria-label="Quick Sale" onClick={() => navigate('billing')}>

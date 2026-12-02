@@ -12,7 +12,21 @@ export function AppProvider({ children }) {
   const [toasts, setToasts] = useState([]);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [sidebarMobileOpen, setSidebarMobileOpen] = useState(false);
-  const [storeName, setStoreName] = useState('RetailPro');
+  const [storeName, setStoreName] = useState(() => {
+    try {
+      const t = JSON.parse(localStorage.getItem('retailpro_tenant') || 'null');
+      return t?.shopName || 'RetailPro';
+    } catch {
+      return 'RetailPro';
+    }
+  });
+  const [tenant, setTenant] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem('retailpro_tenant') || 'null');
+    } catch {
+      return null;
+    }
+  });
   const [settings, setSettings] = useState(null);
   const [editInvoiceData, setEditInvoiceData] = useState(null);
   
@@ -32,15 +46,22 @@ export function AppProvider({ children }) {
 
   // Load settings when user is authenticated
   useEffect(() => {
-    if (user) {
-      Store.getSettings().then(s => {
-        if (s) {
-          setStoreName(s.storeName || 'VD Softwares');
-          setSettings(s);
-          Utils.setCurrencySymbol(s.currency);
-        }
-      }).catch(() => {});
+    if (!user) return;
+    let currentTenant = null;
+    try {
+      currentTenant = JSON.parse(localStorage.getItem('retailpro_tenant') || 'null');
+    } catch {}
+    setTenant(currentTenant);
+    if (currentTenant?.shopName) {
+      setStoreName(currentTenant.shopName);
     }
+    Store.getSettings().then(s => {
+      if (s) {
+        setStoreName(s.storeName || currentTenant?.shopName || 'RetailPro');
+        setSettings(s);
+        Utils.setCurrencySymbol(s.currency);
+      }
+    }).catch(() => {});
   }, [user]);
 
   const navigate = useCallback((page) => {
@@ -109,6 +130,7 @@ export function AppProvider({ children }) {
     sidebarCollapsed, setSidebarCollapsed,
     sidebarMobileOpen, setSidebarMobileOpen,
     storeName, refreshStoreName,
+    tenant,
     settings,
     addToCartById,
     cartFocusTrigger,

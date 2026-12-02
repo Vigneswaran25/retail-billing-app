@@ -27,6 +27,8 @@ async function apiFetch(path, options = {}) {
         const hadToken = !!localStorage.getItem('retailpro_token');
         localStorage.removeItem('retailpro_token');
         localStorage.removeItem('retailpro_user');
+        localStorage.removeItem('retailpro_tenant');
+        localStorage.removeItem('heldBills');
         if (hadToken) {
           window.location.reload();
         }
@@ -42,15 +44,41 @@ async function apiFetch(path, options = {}) {
 
 const Store = {
   // ── Authentication ────────────────────────────────────────────────────────
-  async login(username, password) {
-    const data = await apiFetch('/auth/login', { method: 'POST', body: JSON.stringify({ username, password }) });
+  async login(username, password, shopCode = '') {
+    const data = await apiFetch('/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ username, password, shopCode }),
+    });
     localStorage.setItem('retailpro_token', data.token);
     localStorage.setItem('retailpro_user', JSON.stringify(data.user));
+    if (data.tenant) {
+      localStorage.setItem('retailpro_tenant', JSON.stringify(data.tenant));
+    } else {
+      localStorage.removeItem('retailpro_tenant');
+    }
+    localStorage.removeItem('heldBills');
     return data.user;
+  },
+  async registerShop(payload) {
+    return apiFetch('/auth/register-shop', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+  async getTenants() {
+    return apiFetch('/tenants');
+  },
+  async updateTenantStatus(id, status) {
+    return apiFetch(`/tenants/${id}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status }),
+    });
   },
   logout() {
     localStorage.removeItem('retailpro_token');
     localStorage.removeItem('retailpro_user');
+    localStorage.removeItem('retailpro_tenant');
+    localStorage.removeItem('heldBills');
     window.location.reload();
   },
 

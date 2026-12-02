@@ -13,17 +13,7 @@ router.post('/seed', async (req, res, next) => {
       });
     }
 
-    // Dynamically run the seed logic
-    const { Pool } = require('pg');
-    const pool = new Pool({
-      host: process.env.DB_HOST || 'localhost',
-      port: parseInt(process.env.DB_PORT || '5432', 10),
-      database: process.env.DB_NAME || 'retailpro',
-      user: process.env.DB_USER || 'postgres',
-      password: process.env.DB_PASSWORD || 'postgres',
-    });
-
-    const client = await pool.connect();
+    const client = await db.getClient();
     try {
       await client.query('BEGIN');
 
@@ -91,11 +81,9 @@ router.post('/seed', async (req, res, next) => {
       }
 
       await client.query('COMMIT');
-      await pool.end();
       res.json({ message: 'Database seeded successfully', categories: catIds.length, products: prodIds.length, customers: custData.length });
     } catch (err) {
       await client.query('ROLLBACK');
-      await pool.end();
       throw err;
     } finally {
       client.release();

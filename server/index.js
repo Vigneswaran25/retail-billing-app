@@ -18,6 +18,8 @@ const dashboardRouter = require('./src/routes/dashboard');
 const dbAdminRouter = require('./src/routes/dbAdmin');
 const errorHandler = require('./src/middleware/errorHandler');
 const autoSetup = require('./src/db/autoSetup');
+const tenantManager = require('./src/db/tenantManager');
+const masterDb = require('./src/db/masterDb');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -43,10 +45,12 @@ app.get('/health', (_req, res) => {
 });
 
 const authRouter = require('./src/routes/auth');
+const tenantsRouter = require('./src/routes/tenants');
 const authenticate = require('./src/middleware/auth');
 
 // ── API Routes ──────────────────────────────────────────────────────────────
 app.use('/api/auth', authRouter);
+app.use('/api/tenants', tenantsRouter);
 
 // Protect all other API routes
 app.use('/api', authenticate);
@@ -111,6 +115,14 @@ autoSetup()
     console.error('\n  Check your .env file — make sure DB_PASSWORD is correct and PostgreSQL is running.\n');
     process.exit(1);
   });
+
+async function shutdown() {
+  await tenantManager.closeAll();
+  await masterDb.pool.end().catch(() => {});
+  process.exit(0);
+}
+process.on('SIGINT', shutdown);
+process.on('SIGTERM', shutdown);
 
 module.exports = app;
 
